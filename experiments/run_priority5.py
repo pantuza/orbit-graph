@@ -16,6 +16,26 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def validate_gap_control(root, seed):
+    """A coverage gap must remain unreachable with the Docker fallback removed."""
+    from experiments.outage import parse_probe
+
+    for mode in ("ospf", "sdn"):
+        trial = root / f"8x8-{mode}-{seed}"
+        marker = trial / "complete.json"
+        if not marker.is_file():
+            raise RuntimeError(f"Run the 66-node pilot before the full sweep: {trial}")
+        data = trial / json.loads(marker.read_text())["attempt"] / "artifacts"
+        events = [json.loads(line) for line in (data / "handover_pilot.jsonl").read_text().splitlines()]
+        gap = next(event for event in events if event["tick"] == 193)
+        start = gap["event_start"] + gap["epoch_offset"]
+        samples = parse_probe(str(data / "pilot-probe-65-66-50hz.txt"))
+        observations = [ok for stamp, ok in samples if start + 10 <= stamp < start + 12]
+        if not observations or any(observations):
+            raise RuntimeError(f"66-node coverage-gap validation failed for {mode}: {trial}")
+        print(f"Validated {mode} coverage gap: 0/{len(observations)} replies in guarded window", flush=True)
+
+
 def run_trial(root, side, duration, mode, seed):
     trial = root / f"{side}x{side}-{mode}-{seed}"
     trial.mkdir(exist_ok=True)
@@ -87,6 +107,8 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if not args.pilot:
+            validate_gap_control(root, plan["base_seed"] + 1)
         for grid in plan["constellations"]:
             side = int(grid["size"].split("x")[0])
             if args.pilot and side not in (5, 8, 10):
@@ -95,6 +117,13 @@ def main():
             for seed in range(plan["base_seed"] + 1, plan["base_seed"] + reps + 1):
                 for mode in plan["modes"]:
                     run_trial(root, side, grid["duration"], mode, seed)
+        from experiments.summarize_priority5 import summarize
+
+        summarize(root, root / "summary")
+        if not args.pilot:
+            from experiments.plot_results import generate_figures
+
+            generate_figures(str(root / "summary"), str(root / "candidate_figures"))
 
 
 if __name__ == "__main__":
