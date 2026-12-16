@@ -748,6 +748,18 @@ class sn_Emulation_Start_Thread(threading.Thread):
                 if mode == "expiry" and deadline is not None:
                     futures[sat, ground] = executor.submit(expire, sat, ground, deadline)
             self._add_handover_links(tick, incoming)
+            if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+                qdiscs = {}
+                for sat, ground in sorted(set(incoming + outgoing)):
+                    if ground <= self.constellation_size:
+                        continue
+                    for src, dst in ((sat, ground), (ground, sat)):
+                        device = f"B{src}-eth{dst}"
+                        result = sn_run_local_cmd(
+                            f"docker exec {self.container_id_list[src - 1]} tc qdisc show dev {device}")
+                        qdiscs[device] = result.stdout.strip()
+                with (artifact / "handover_qdisc.jsonl").open("a") as fh:
+                    fh.write(json.dumps({"tick": tick, "qdiscs": qdiscs}) + "\n")
             install_start = install_end = None
             if proactive:
                 install_start = time.monotonic()
@@ -781,6 +793,25 @@ class sn_Emulation_Start_Thread(threading.Thread):
                     self.sat_ground_bw, self.sat_ground_loss, sat, ground,
                     self.remote_ssh)
 
+    def _refresh_delay(self, tick):
+        settings = None
+        if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+            instance = self.sdn_sn if self.sdn_sn is not None else self.ospf_sn
+            settings = {"isl": (self.sat_loss, instance.sat_bandwidth),
+                        "gsl": (self.sat_ground_loss, self.sat_ground_bw)}
+        sn_update_delay(self.file_path, self.configuration_file_path, tick,
+                        self.constellation_size, self.remote_ssh,
+                        self.remote_ftp, settings)
+
+    def _recover(self, tick):
+        if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+            if tick % self.update_interval != 0:
+                self._refresh_delay(tick)
+            self.damage_list.clear()
+            return
+        sn_recover(self.damage_list, self.sat_loss, self.remote_ssh,
+                   self.remote_ftp, self.file_path, self.configuration_file_path)
+
     def run(self):
         ping_threads = []
         perf_threads = []
@@ -813,10 +844,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
                             self.file_path)
                     if timeptr % self.update_interval == 0:
                         # updating link delays after link changes
-                        sn_update_delay(self.file_path,
-                                        self.configuration_file_path, timeptr,
-                                        self.constellation_size,
-                                        self.remote_ssh, self.remote_ftp)
+                        self._refresh_delay(timeptr)
                         self._sdn_delay_update(timeptr)
                         self._ospf_delay_update(timeptr)
                     if timeptr in self.damage_time:
@@ -828,10 +856,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
                         self._sdn_damage_recovery(timeptr)
                         self._ospf_damage_recovery(timeptr)
                     if timeptr in self.recovery_time:
-                        sn_recover(self.damage_list, self.sat_loss,
-                                   self.remote_ssh, self.remote_ftp,
-                                   self.file_path,
-                                   self.configuration_file_path)
+                        self._recover(timeptr)
                         self._sdn_damage_recovery(timeptr)
                         self._ospf_damage_recovery(timeptr)
                     if timeptr in self.sr_time:
@@ -946,10 +971,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
                         self.configuration_file_path + "/" + self.file_path)
                 if timeptr % self.update_interval == 0:
                     # updating link delays after link changes
-                    sn_update_delay(self.file_path,
-                                    self.configuration_file_path, timeptr,
-                                    self.constellation_size, self.remote_ssh,
-                                    self.remote_ftp)
+                    self._refresh_delay(timeptr)
                     self._sdn_delay_update(timeptr)
                     self._ospf_delay_update(timeptr)
                 if timeptr in self.damage_time:
@@ -961,9 +983,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
                     self._sdn_damage_recovery(timeptr)
                     self._ospf_damage_recovery(timeptr)
                 if timeptr in self.recovery_time:
-                    sn_recover(self.damage_list, self.sat_loss,
-                               self.remote_ssh, self.remote_ftp,
-                               self.file_path, self.configuration_file_path)
+                    self._recover(timeptr)
                     self._sdn_damage_recovery(timeptr)
                     self._ospf_damage_recovery(timeptr)
                 if timeptr in self.sr_time:
@@ -1043,16 +1063,23 @@ def sn_check_utility(time_index, remote_ssh, file_path):
 
 def sn_update_delay(file_path, configuration_file_path, timeptr,
                     constellation_size, remote_ssh,
-                    remote_ftp):  # updating delays
+                    remote_ftp, settings=None):  # updating delays
     remote_ftp.put(os.path.join(os.getcwd(), "starrynet/sn_orchestrater.py"),
                    file_path + "/sn_orchestrater.py")
     remote_ftp.put(
         configuration_file_path + "/" + file_path + '/delay/' + str(timeptr) +
         '.txt', file_path + '/' + str(timeptr) + '.txt')
-    sn_remote_cmd(
-        remote_ssh,
-        "python3 " + file_path + "/sn_orchestrater.py " + file_path + '/' +
-        str(timeptr) + '.txt ' + str(constellation_size) + " update")
+    command = (f"python3 {file_path}/sn_orchestrater.py "
+               f"{file_path}/{timeptr}.txt {constellation_size}")
+    if settings is None:
+        sn_remote_cmd(remote_ssh, command + " update")
+    else:
+        import shlex
+
+        result = sn_run_local_cmd(f"{command} audit-update {shlex.quote(json.dumps(settings))}")
+        if result.returncode:
+            raise RuntimeError(f"Netem update failed at tick {timeptr}: {result.stderr}")
+        print(result.stdout, end="")
     print("Delay updating done.\n")
 
 
