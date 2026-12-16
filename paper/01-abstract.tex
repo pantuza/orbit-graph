@@ -13,8 +13,11 @@ recomputes shortest paths centrally and pushes only changed kernel routes
 Using container-based emulation from 27 to 100 satellites (including 2 ground stations), 
 we measure control-plane cost and data-plane availability with a continuous outage 
 probe aligned to routing events.
-On coverage-preserving handovers, OrbitGraph yields 0\,ms data-plane outage and
-0\% packet loss, while OSPF incurs multi-second black holes (up to ${\sim}15$\,s).
+\revhandover{The scaling study detects no sustained outage with OrbitGraph
+during coverage-preserving handovers, while OSPF outages reach approximately
+15\,s. In two follow-up trials that enforced the modeled contact expiry,
+OrbitGraph completed installation before the deadline. The probes recorded
+isolated packet losses, and packet traces revealed transient forwarding loops.}
 OrbitGraph pushes 524 kernel routes at the largest constellation versus 10\,504
 at full initialization, and Dijkstra recomputation remains in the millisecond range.
 When the constellation is too sparse to keep a ground station in view, a coverage
