@@ -148,8 +148,9 @@ Runs are orchestrated by a batch driver with the full profile and merged into
 summary tables for plotting.
 Each batch checks for expected phases and routing-event reasons and flags
 incomplete samples.
-Figures in this paper aggregate the first-handover outage and handover-phase
-loss/RTT unless noted otherwise; cross-size trends use $N = O \cdot S + 2$.
+\revaudit{Outage distributions use the longest recorded interruption per
+repetition and event class. Phase loss and round-trip time use pings scheduled
+relative to the first topology event. Cross-size trends use $N = O \cdot S + 2$.}
 
 \subsection{Execution environment}
 
