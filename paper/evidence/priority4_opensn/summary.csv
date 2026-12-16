@@ -1,0 +1,13 @@
+mode,hz,window,observations,replies,longest_miss_run,sustained_burst_span_ms,install_ms,margin_s,shutdown_lag_ms
+proactive,10,install,3,3,0,0,68.3,105.735,253.66
+proactive,10,expiry,23,22,1,0,68.3,105.735,253.66
+proactive,10,whole,1059,1035,2,0,68.3,105.735,253.66
+proactive,50,install,12,12,0,0,68.3,105.735,253.66
+proactive,50,expiry,108,104,1,0,68.3,105.735,253.66
+proactive,50,whole,4939,4826,2,0,68.3,105.735,253.66
+reactive,10,install,3,1,2,0,71.0,-0.309,238.15
+reactive,10,expiry,23,21,2,0,71.0,-0.309,238.15
+reactive,10,whole,1027,1025,2,0,71.0,-0.309,238.15
+reactive,50,install,12,9,2,0,71.0,-0.309,238.15
+reactive,50,expiry,106,100,2,0,71.0,-0.309,238.15
+reactive,50,whole,4619,4613,2,0,71.0,-0.309,238.15
