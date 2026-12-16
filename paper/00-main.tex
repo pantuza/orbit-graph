@@ -9,6 +9,20 @@
 \usepackage{url}
 \usepackage{verbatim}
 \usepackage{graphicx}
+\usepackage{xcolor}
+% Internal review colors. Set this switch to false for the submission PDF.
+\newif\ifreviewcolors
+\reviewcolorstrue
+\definecolor{handoverrevision}{RGB}{0,76,153}
+\DeclareRobustCommand{\revhandover}[1]{\ifreviewcolors\textcolor{handoverrevision}{#1}\else#1\fi}
+\definecolor{authorshiprevision}{RGB}{108,45,128}
+\DeclareRobustCommand{\revauthorship}[1]{\ifreviewcolors\textcolor{authorshiprevision}{#1}\else#1\fi}
+\definecolor{ablationrevision}{RGB}{145,68,20}
+\DeclareRobustCommand{\revablation}[1]{\ifreviewcolors\textcolor{ablationrevision}{#1}\else#1\fi}
+\definecolor{scalingrevision}{RGB}{0,103,73}
+\DeclareRobustCommand{\revscaling}[1]{\ifreviewcolors\textcolor{scalingrevision}{#1}\else#1\fi}
+\definecolor{emulationrevision}{RGB}{145,34,65}
+\DeclareRobustCommand{\revemulation}[1]{\ifreviewcolors\textcolor{emulationrevision}{#1}\else#1\fi}
 \hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
@@ -19,7 +33,8 @@
 \author{\IEEEauthorblockN{
     Gustavo Pantuza\IEEEauthorrefmark{1},
     Luiz F. M. Vieira\IEEEauthorrefmark{1},
-    Marcos A. M. Vieira\IEEEauthorrefmark{1}
+    Marcos A. M. Vieira\IEEEauthorrefmark{1}\revauthorship{,}
+    \revauthorship{Luiz Otávio Campolina\IEEEauthorrefmark{1}}
 }\\
 \IEEEauthorblockA{
     \IEEEauthorrefmark{1}Department of Computer Science, Universidade Federal de Minas Gerais - Brazil
