@@ -33,30 +33,19 @@ OrbitGraph's proactive handover installs the post-contact FIB while both old and
 new ground--satellite links coexist, make-before-break at the topology level.
 Distributed OSPF cannot match that behavior without protocol extensions,
 because no single router observes the full mutation schedule in advance.
-Our container-based evaluation on StarryNet~\cite{lai2023starrynet}, spanning
-27 to 102 nodes over ten repetitions, shows 0\,ms data-plane
-outage on every coverage-preserving GSL handover against OSPF black holes
-reaching ${\sim}15$\,s, 0\% packet loss through handover and post-handover under
-OrbitGraph while OSPF loss reaches 100\% on several grids, comparable
-steady-state latency, and incremental updates that keep programmatic cost
-proportional to handover scope rather than constellation size. Where the
-constellation is too sparse to keep a ground station in view, a coverage gap
-severs the path for both protocols, delimiting the regime in which control-plane
-ordering is decisive.
+\revhandover{The scaling study detects no sustained outage for OrbitGraph
+during coverage-preserving handovers, while measured OSPF outages reach
+approximately 15\,s. In two follow-up swaps with independently enforced
+modeled contact expiry, installation completed before both deadlines.
+The probes recorded isolated losses, and packet traces exposed transient
+forwarding loops. A guarded coverage-gap control stayed disconnected through
+the end of capture. The demonstrated benefit is conditional on sufficient
+contact overlap for the update under the emulated conditions.}
 
-OrbitGraph demonstrates that graph-centric SDN routing keeps an emulated LEO
-network connected through predictable topology changes, the regime where orbital
-mechanics already give operators a global view and a contact
-schedule~\cite{kassing2020exploring,handley:ground-relays:2019}.
-It is not a universal replacement for distributed routing. Under unplanned bulk
-failures with our container-based install path, centralized updates can lag
-OSPF, and reaching thousands of nodes will require hierarchical control and
-faster southbounds.
-Within its effective range of scheduled GSL handovers and orbit-predictable
-graph snapshots, OrbitGraph shows that treating the constellation as an
-explicit, time-indexed graph and programming forwarding from a centralized
-controller is a practical path to the sub-second availability that
-latency-sensitive space--terrestrial services require.
+\revhandover{Under unplanned bulk failures, centralized container-based updates
+can lag OSPF. The handover results support scheduling forwarding updates
+against known contact deadlines, with the install path and available overlap
+determining the margin.}
 
 From a graph-centric computing view, when the network is a graph that changes
 on a known timetable, the effective model makes that graph a first-class control
