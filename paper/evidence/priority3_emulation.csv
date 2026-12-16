@@ -1,0 +1,13 @@
+trial,nodes,tick,probe_hz,window,probes,replies,longest_miss_run,compute_ms,install_ms,prepare_ms,plan_ms,apply_ms,writes,deletes,nodes_touched,overlap_s,deadline_margin_s
+starlink-10-10-550-53-grid-LeastDelay-p3-102-1000-instrumented,102,45,10,install,133,133,0,10.88,13520.97,9965.53,10.15,3544.31,524,322,102,108,93.701
+starlink-10-10-550-53-grid-LeastDelay-p3-102-1000-instrumented,102,45,10,expiry,22,22,0,10.88,13520.97,9965.53,10.15,3544.31,524,322,102,108,93.701
+starlink-10-10-550-53-grid-LeastDelay-p3-102-1000-instrumented,102,45,50,install,588,585,1,10.88,13520.97,9965.53,10.15,3544.31,524,322,102,108,93.701
+starlink-10-10-550-53-grid-LeastDelay-p3-102-1000-instrumented,102,45,50,expiry,99,96,1,10.88,13520.97,9965.53,10.15,3544.31,524,322,102,108,93.701
+starlink-12-12-550-53-grid-LeastDelay-p3-146-1001-instrumented,146,18,10,install,178,171,1,21.44,18602.76,13592.22,18.99,4989.88,739,594,146,98,78.624
+starlink-12-12-550-53-grid-LeastDelay-p3-146-1001-instrumented,146,18,10,expiry,21,21,0,21.44,18602.76,13592.22,18.99,4989.88,739,594,146,98,78.624
+starlink-12-12-550-53-grid-LeastDelay-p3-146-1001-instrumented,146,18,50,install,813,773,2,21.44,18602.76,13592.22,18.99,4989.88,739,594,146,98,78.624
+starlink-12-12-550-53-grid-LeastDelay-p3-146-1001-instrumented,146,18,50,expiry,91,88,1,21.44,18602.76,13592.22,18.99,4989.88,739,594,146,98,78.624
+starlink-12-12-550-53-grid-LeastDelay-p3-146-expiry,146,18,10,install,183,173,1,21.58,18551.23,,,,739,594,146,98,78.667
+starlink-12-12-550-53-grid-LeastDelay-p3-146-expiry,146,18,10,expiry,22,22,0,21.58,18551.23,,,,739,594,146,98,78.667
+starlink-12-12-550-53-grid-LeastDelay-p3-146-expiry,146,18,50,install,818,781,2,21.58,18551.23,,,,739,594,146,98,78.667
+starlink-12-12-550-53-grid-LeastDelay-p3-146-expiry,146,18,50,expiry,93,88,2,21.58,18551.23,,,,739,594,146,98,78.667
