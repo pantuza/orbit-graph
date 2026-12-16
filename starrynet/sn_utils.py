@@ -7,6 +7,8 @@ import copy
 import argparse
 from time import sleep
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import numpy
 import random
 import ipaddress
@@ -713,9 +715,85 @@ class sn_Emulation_Start_Thread(threading.Thread):
         from starrynet.sn_ospf_adapter import ospf_after_topology_change
         ospf_after_topology_change(self.ospf_sn, int(time_index))
 
+    def _pilot_handover(self, mode, tick, incoming, outgoing, visibility,
+                        event_start, artifact):
+        def expire(sat, ground, deadline):
+            sleep(max(0, deadline - time.monotonic()))
+            cid = self.container_id_list[ground - 1]
+            command = f"docker exec {cid} ip link set dev B{ground}-eth{sat} down"
+            started = time.monotonic()
+            if self.remote_ssh is None:
+                result = sn_run_local_cmd(command)
+                status = result.returncode
+            else:
+                _, stdout, _ = self.remote_ssh.exec_command(command)
+                status = stdout.channel.recv_exit_status()
+            return {"expiry_command_start": started,
+                    "expiry_command_end": time.monotonic(), "exit_status": status}
+
+        rows = []
+        controller = getattr(self.sdn_sn, "sdn_controller", None)
+        proactive = controller is not None and controller.config.proactive_handover
+        with ThreadPoolExecutor(max_workers=max(1, len(outgoing))) as executor:
+            futures = {}
+            for sat, ground in outgoing:
+                expiry = tick
+                while sat in visibility.get((expiry, ground), ()):
+                    expiry += 1
+                censored = (expiry, ground) not in visibility
+                deadline = None if censored else event_start + expiry - tick
+                row = {"satellite": sat, "ground": ground, "expiry_tick": expiry,
+                       "right_censored": censored, "deadline": deadline}
+                rows.append(row)
+                if mode == "expiry" and deadline is not None:
+                    futures[sat, ground] = executor.submit(expire, sat, ground, deadline)
+            self._add_handover_links(tick, incoming)
+            install_start = install_end = None
+            if proactive:
+                install_start = time.monotonic()
+                self._sdn_proactive_handover(tick)
+                install_end = time.monotonic()
+            for row in rows:
+                future = futures.get((row["satellite"], row["ground"]))
+                if future:
+                    row.update(future.result())
+                if row["deadline"] is not None and install_end is not None:
+                    row["deadline_margin_s"] = row["deadline"] - install_end
+        with (artifact / "handover_pilot.jsonl").open("a") as fh:
+            fh.write(json.dumps({
+                "tick": tick, "mode": mode, "event_start": event_start,
+                "proactive": proactive,
+                "install_start": install_start, "install_end": install_end,
+                "epoch_offset": time.time() - time.monotonic(),
+                "incoming": incoming, "outgoing": rows,
+            }) + "\n")
+        if any(row.get("exit_status", 0) for row in rows):
+            print(f"[HANDOVER PILOT] Invalid sample: interface disable failed at tick {tick}")
+
+    def _add_handover_links(self, tick, incoming):
+        if incoming:
+            path = Path(self.configuration_file_path) / self.file_path
+            matrix = sn_get_param(str(path / "delay" / f"{tick}.txt"))
+            for sat, ground in incoming:
+                print("add link", sat, ground)
+                sn_establish_new_GSL(
+                    self.container_id_list, matrix, self.constellation_size,
+                    self.sat_ground_bw, self.sat_ground_loss, sat, ground,
+                    self.remote_ssh)
+
     def run(self):
         ping_threads = []
         perf_threads = []
+        pilot = os.environ.get("ORBITGRAPH_HANDOVER_PILOT")
+        pilot_tick = os.environ.get("ORBITGRAPH_HANDOVER_TICK")
+        visibility = {}
+        if pilot in ("baseline", "expiry"):
+            artifact = Path(self.configuration_file_path) / self.file_path
+            for tick, ground, satellites in json.loads(
+                    (artifact / "gsl_visibility.json").read_text()):
+                visibility[tick, ground] = set(satellites)
+        else:
+            pilot = None
         timeptr = 2  # current emulating time
         topo_change_file_path = self.configuration_file_path + "/" + self.file_path + '/Topo_leo_change.txt'
         fi = open(topo_change_file_path, 'r')
@@ -825,52 +903,43 @@ class sn_Emulation_Start_Thread(threading.Thread):
                         return
                     print('Emulation in No.' + str(timeptr) + ' second.')
                 print("A change in time " + current_time + ':')
+                event_start = time.monotonic()
                 line = fi.readline()
                 words = line.split()
                 line = fi.readline()
                 line = fi.readline()
                 words = line.split()
-                while words[0] != 'del:':  # addlink
-                    word = words[0].split('-')
-                    s = int(word[0])
-                    f = int(word[1])
-                    if s > f:
-                        tmp = s
-                        s = f
-                        f = tmp
-                    print("add link", s, f)
-                    current_topo_path = self.configuration_file_path + "/" + self.file_path + '/delay/' + str(
-                        current_time) + '.txt'
-                    matrix = sn_get_param(current_topo_path)
-                    sn_establish_new_GSL(self.container_id_list, matrix,
-                                         self.constellation_size,
-                                         self.sat_ground_bw,
-                                         self.sat_ground_loss, s, f,
-                                         self.remote_ssh)
+                incoming = []
+                while words[0] != 'del:':
+                    incoming.append(tuple(sorted(map(int, words[0].split('-')))))
                     line = fi.readline()
                     words = line.split()
-                # Proactive SDN: push post-handover routes while old GSL still up.
-                self._sdn_proactive_handover(current_time)
                 line = fi.readline()
                 words = line.split()
-                if len(words) == 0:
-                    return
-                while words[0] != 'time':  # delete link
-                    word = words[0].split('-')
-                    s = int(word[0])
-                    f = int(word[1])
-                    if s > f:
-                        tmp = s
-                        s = f
-                        f = tmp
+                outgoing = []
+                while words and words[0] != 'time':
+                    outgoing.append(tuple(sorted(map(int, words[0].split('-')))))
+                    line = fi.readline()
+                    words = line.split()
+                if pilot and (pilot_tick is None or int(current_time) == int(pilot_tick)):
+                    self._pilot_handover(
+                        pilot, int(current_time), incoming, outgoing, visibility,
+                        event_start, artifact)
+                else:
+                    self._add_handover_links(int(current_time), incoming)
+                    self._sdn_proactive_handover(current_time)
+                for s, f in outgoing:
                     print("del link " + str(s) + "-" + str(f) + "\n")
                     sn_del_link(s, f, self.container_id_list, self.remote_ssh)
-                    line = fi.readline()
-                    words = line.split()
-                    if len(words) == 0:
-                        return
+                if not words:
+                    return
                 self._sdn_topology_change(current_time)
                 self._ospf_topology_change(current_time)
+                if pilot and pilot_tick == current_time and os.environ.get(
+                        "ORBITGRAPH_HANDOVER_STOP_AFTER_TARGET") == "1":
+                    # Keep the continuous probe running after the target event.
+                    sleep(5)
+                    break
                 if timeptr in self.utility_checking_time:
                     sn_check_utility(
                         timeptr, self.remote_ssh,
