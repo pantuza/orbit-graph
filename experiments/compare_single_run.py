@@ -28,6 +28,7 @@ import json
 import os
 import random
 import re
+import subprocess
 import sys
 
 _DEF_ORBITS = 5
@@ -376,6 +377,18 @@ def _run(
     outage_probe = None
     pilot_probe = None
     if profile == "full":
+        if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+            # Remove the Docker fallback without masking OSPF destination prefixes.
+            for cid in sn.container_id_list:
+                command = ["docker", "exec", str(cid), "ip", "-4", "route"]
+                defaults = subprocess.check_output(command + ["show", "default"], text=True)
+                for route in defaults.splitlines():
+                    if "dev eth0" in route:
+                        subprocess.run(command + ["del", "default", "dev", "eth0"], check=True)
+                remaining = subprocess.check_output(command + ["show", "default"], text=True)
+                if "dev eth0" in remaining:
+                    raise RuntimeError(f"Docker fallback remains in {cid}")
+            print(f"[P5] Verified Docker default route removal on {len(sn.container_id_list)} nodes")
         if os.environ.get("ORBITGRAPH_HANDOVER_ISOLATE_PROBE") == "1":
             try:
                 guard_probe_route(sn, gs1, gs2)
