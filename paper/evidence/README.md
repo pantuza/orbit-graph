@@ -1,6 +1,6 @@
 # TCSI revision experiment evidence
 
-These snapshots support the December 2026 revision. They are separate from generated `scale_results_paper/` outputs, which `make paper-clean` can remove. The submitted loss and coverage-gap run logs have not been recovered.
+These snapshots support the December 2026 revision. They are separate from generated `scale_results_paper/` outputs, which `make paper-clean` can remove.
 
 | Manuscript result | Evidence | Run and analysis scripts |
 | --- | --- | --- |
@@ -8,7 +8,10 @@ These snapshots support the December 2026 revision. They are separate from gener
 | Update timing and incremental installation, Fig. 5 | `priority2_ablation_orbstack.csv` | `scripts/orbitgraph_priority2_trials.py`, `scripts/orbitgraph_priority2_summary.py`, `scripts/orbitgraph_plot_priority2_dec15.py` |
 | Control-plane scaling and modeled delivery | `priority3_emulation.csv`, `priority3_offline_scale.csv`, `priority3_delivery_sensitivity.csv` | `scripts/orbitgraph_p3_*_dec15.py` |
 | OpenSN replay of the 27-node swap | `priority4_opensn/summary.csv`, `plan.json`, and the per-run timing and probe files in that directory | Replay and analysis scripts in `priority4_opensn/`. OpenSN commit `548b243355c61d62ef06d7cca53c018b1ec8ac00`. |
+| Submitted figure audit | `priority5_submitted_audit.json` | `experiments/audit_submitted_results.py` |
 
 Run the archived scripts from the repository root. Some analysis scripts require the original revision run directories and `/tmp` console logs. The OpenSN runner uses the pinned upstream link implementation in a Linux environment with network namespace support.
 
 The larger P1–P3 run directories and console logs are archived separately. See the shared review tracker for the audit status. Use the tracked CSVs as read-only snapshots. For a fresh paper sweep, pass an output directory under `runs/`, for example `make paper-5x5 PAPER_OUT=./runs/paper-sweep`. Pass the same `PAPER_OUT` to later sweep and plot targets.
+
+The submitted-run archive was recovered from the adjacent `orbit-graph-rl` checkout and copied to `runs/priority5-recovered/submitted-run-archive.tar.gz`. Its SHA-256 is `5922b80672d6f2788c3dc83e2f8b242db88cf8301c57fb59929948e062568346`. The archive stays outside Git. Run `python experiments/audit_submitted_results.py runs/priority5-recovered/submitted-run-archive.tar.gz` to reproduce the figure hashes, sample counts, and ping denominators.
