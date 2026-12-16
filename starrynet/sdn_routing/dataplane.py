@@ -660,15 +660,15 @@ class DockerDataplane:
         *,
         refresh_addresses: bool = False,
         reset_installed: bool = False,
-    ) -> Dict[str, int]:
-        """Apply FIB; return counts {installed, skipped, failed, deleted}.
+    ) -> Dict[str, int | float]:
+        """Apply the FIB and return route counts and local phase timings.
 
         refresh_addresses re-scans container interfaces (needed when the topology
         changed). reset_installed additionally discards the installed-route
         baseline, forcing a full reinstall; leave it False for incremental,
         make-before-break updates that push only changed next-hops.
         """
-        stats = {
+        stats: Dict[str, int | float] = {
             "installed": 0,
             "skipped": 0,
             "failed": 0,
@@ -677,6 +677,7 @@ class DockerDataplane:
             "nodes_touched": 0,
         }
 
+        preparation_start = time.perf_counter()
         self.enable_ip_forwarding()
         if refresh_addresses or not self._addresses_refreshed:
             if reset_installed:
@@ -685,6 +686,7 @@ class DockerDataplane:
                 self.wait_for_starrynet_iface_names()
             self.refresh_address_caches()
 
+        planning_start = time.perf_counter()
         gateways_resolved = self._ensure_fib_gateways(fib)
         new_installed, failed = self._build_route_keys(fib)
         stats["failed"] = failed
@@ -708,6 +710,10 @@ class DockerDataplane:
                 work.append((src, to_add, to_del))
 
         stats["nodes_touched"] = len(work)
+        apply_start = time.perf_counter()
+        stats["install_prepare_ms"] = round((planning_start - preparation_start) * 1000, 2)
+        stats["install_plan_ms"] = round((apply_start - planning_start) * 1000, 2)
+        stats["install_apply_ms"] = 0.0
         if not work:
             self._installed = new_installed
             return stats
@@ -722,6 +728,7 @@ class DockerDataplane:
                 stats["installed"] += installed
                 stats["deleted"] += deleted
 
+        stats["install_apply_ms"] = round((time.perf_counter() - apply_start) * 1000, 2)
         self._installed = new_installed
         return stats
 
