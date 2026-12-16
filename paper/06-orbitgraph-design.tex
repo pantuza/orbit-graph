@@ -151,8 +151,10 @@ overhead from routing churn.
 For each node $s$ with a non-empty delta, OrbitGraph issues a batched install
 inside the container: replace or add every route in $\Delta_s^{+}$, then delete
 every stale route in $\Delta_s^{-}$.
-Ordering is deliberate: replace runs before delete so a destination whose
-next-hop changes never lacks a valid route during the transaction.
+\revhandover{For a destination whose next hop changes, route replacement
+updates the local kernel entry before deletion. Parallel installation allows
+adjacent nodes to use different forwarding snapshots during the transition,
+which can produce transient loops (Section~\ref{sec:expiry-results}).}
 If the old and new routes share a prefix but differ in gateway, the replace
 updates the entry in place; the subsequent delete targets the obsolete
 $(\text{prefix}, \text{gw}, \text{dev})$ triple and becomes a harmless no-op
@@ -167,9 +169,10 @@ not on pure delay ticks, avoiding redundant container scans.
 Install work is parallelized across nodes (eight workers in our configuration),
 and each node's command list is chunked to respect shell argument limits.
 We report graph computation time separately from dataplane install time: the
-former is the intrinsic algorithmic cost of graph-centric SDN; the latter
-reflects our container-based harness and would shrink with a production
-southbound (gRPC, NETCONF, or OpenFlow) that streams deltas to routing agents.
+former is the algorithmic cost of graph-centric SDN.
+\revscaling{The latter includes interface preparation and Docker command
+execution. Section~\ref{sec:analysis-control} separates these costs and
+models delivery over satellite paths.}
 
 \subsection{Proactive GSL handover}
 \label{sec:proactive}
@@ -193,6 +196,11 @@ route-entry level (Section~\ref{sec:mbb}).
 This mirrors operator practice where a centralized controller preprograms
 forwarding for predicted contact windows rather than waiting for on-board
 protocol timers~\cite{lai2023starrynet,gregory:satellite-routing:2022}.
+\revhandover{In the scaling study, the emulation loop waits for installation
+to return before removing the outgoing GSL. The outgoing interface therefore
+remains active during the wait, and the logical orbital tick stays fixed.
+The follow-up experiment enforces a modeled contact deadline independently of
+the installer (Section~\ref{sec:expiry-method}).}
 
 \subsection{SDN in the LEO context}
 
@@ -213,9 +221,9 @@ and live kernel forwarding, avoiding the gap between precomputed paths
 
 SDN separates when routes change from when links change.
 Incremental deltas (Section~\ref{sec:incremental}) limit control-plane load;
-proactive handover (Section~\ref{sec:proactive}) eliminates handover black
-holes that OSPF cannot avoid without extensions such as orbit-aware
-OSPF~\cite{pam:opspf:2019}.
+\revhandover{proactive handover (Section~\ref{sec:proactive}) can shorten
+interruptions when the available overlap accommodates forwarding updates.
+Orbit-aware OSPF also uses predicted topology changes~\cite{pam:opspf:2019}.}
 OrbitGraph does not replace OSPF in deployed constellations; it demonstrates
 that graph-centric, centrally orchestrated updates are a viable and measurable
 alternative when sub-second data-plane continuity at GSL handover is required.
@@ -224,6 +232,6 @@ In summary, OrbitGraph maps the time-varying LEO network to a sequence of
 snapshots $G_t$, computes $\mathrm{FIB}_t$ by multi-source Dijkstra,
 programs only $(\Delta_s^{+}, \Delta_s^{-})$ per node with make-before-break
 semantics, and at handover installs the post-mutation FIB before the old GSL
-disappears, turning orbital predictability into zero-millisecond data-plane
-outage in our emulation study.
+\revhandover{disappears, allowing traffic to move to the replacement path
+while both contacts remain available.}
 
