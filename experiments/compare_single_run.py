@@ -51,7 +51,7 @@ from starrynet.sn_sdn_adapter import (
     warm_sdn_dest,
     warm_sdn_path_neighbors,
 )
-from starrynet.sn_outage_probe import collect_outage_probe, start_outage_probe
+from starrynet.sn_outage_probe import collect_outage_probe, guard_probe_route, start_outage_probe
 from starrynet.sn_synchronizer import StarryNet
 from starrynet.sn_utils import sn_remote_cmd
 
@@ -374,13 +374,25 @@ def _run(
     # Continuous outage probe (full profile only): measures real data-plane
     # recovery time around each event, independent of the synchronous loop.
     outage_probe = None
+    pilot_probe = None
     if profile == "full":
+        if os.environ.get("ORBITGRAPH_HANDOVER_ISOLATE_PROBE") == "1":
+            try:
+                guard_probe_route(sn, gs1, gs2)
+                guard_probe_route(sn, gs2, gs1)
+            except RuntimeError:
+                sn.stop_emulation()
+                raise
         outage_probe = start_outage_probe(sn, gs1, gs2, hz=10)
+        if os.environ.get("ORBITGRAPH_HANDOVER_PILOT") in ("baseline", "expiry"):
+            pilot_probe = start_outage_probe(sn, gs1, gs2, hz=50, supplemental=True)
 
     sn.start_emulation()
 
     if outage_probe is not None:
         collect_outage_probe(sn, outage_probe)
+    if pilot_probe is not None:
+        collect_outage_probe(sn, pilot_probe)
 
     if is_sdn_mode(sn.intra_routing):
         dump_sdn_routes(sn, label="pre_teardown", node_ids=route_nodes)
@@ -401,6 +413,18 @@ def _run(
         ping_path = os.path.join(work_dir, f"ping-{pair}_{t}.txt")
         print(f"Ping {gs1}->{gs2} @ {t}: {_summarize_ping(ping_path)}")
 
+    if pilot_probe:
+        from experiments.compare_summarize import ping_packet_counts
+
+        phases = {"post_init": "post_init", "handover": handover_t,
+                  "post_handover": post_handover_t, "steady": steady_t}
+        counts = {
+            phase: ping_packet_counts(os.path.join(work_dir, f"ping-{pair}_{tick}.txt"))
+            for phase, tick in phases.items()
+        }
+        with open(os.path.join(work_dir, "handover_ping_counts.json"), "w") as fh:
+            json.dump(counts, fh, indent=2)
+
     if profile == "basic":
         for tag in ("post_init",):
             trace_path = os.path.join(work_dir, f"trace-{pair}_{tag}.txt")
@@ -418,7 +442,7 @@ def _run(
 
     if profile == "full":
         try:
-            from outage import summarize_run as _summarize_outage_run
+            from experiments.outage import summarize_run as _summarize_outage_run
             _summarize_outage_run(work_dir, mode, pair)
         except Exception as exc:  # instrumentation must not fail the run
             print(f"[OUTAGE] summary skipped: {exc}")
