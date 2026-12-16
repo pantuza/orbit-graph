@@ -1,6 +1,9 @@
 import os
+import json
+import subprocess
 import threading
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from time import sleep
 import numpy
 """
@@ -548,6 +551,27 @@ def sn_delay_change(link_x, link_y, delay, container_id_list,
                   str(link_x + 1) + " root netem delay " + str(delay) + "ms")
 
 
+def sn_refresh_configured_netem(matrix, containers, satellites, settings):
+    """Apply the complete qdisc configuration at each audited delay update."""
+    def refresh(edge):
+        left, right, delay = edge
+        loss, rate = settings["isl" if right < satellites else "gsl"]
+        for src, dst in ((left, right), (right, left)):
+            device = f"B{src + 1}-eth{dst + 1}"
+            subprocess.run([
+                "docker", "exec", containers[src], "tc", "qdisc", "replace",
+                "dev", device, "root", "netem", "delay", f"{delay}ms",
+                "loss", f"{loss}%", "rate", f"{rate}Gbit",
+            ], check=True, stdin=subprocess.DEVNULL)
+
+    edges = [(left, right, delay) for left, row in enumerate(matrix)
+             for right, delay in enumerate(row)
+             if left < right and float(delay) > 0]
+    with ThreadPoolExecutor(max_workers=24) as executor:
+        list(executor.map(refresh, edges))
+    print(f"[P5] refreshed {len(edges)} links with explicit loss and rate")
+
+
 if __name__ == '__main__':
     if len(sys.argv) == 10:
         orbit_num = int(sys.argv[1])
@@ -565,6 +589,10 @@ if __name__ == '__main__':
                           constellation_size, sat_bandwidth, sat_loss)
         sn_establish_GSL(container_id_list, matrix, GS_num, constellation_size,
                          sat_ground_bandwidth, sat_ground_loss)
+    elif len(sys.argv) == 5 and sys.argv[3] == "audit-update":
+        sn_refresh_configured_netem(sn_get_param(sys.argv[1]),
+                                    sn_get_container_info(), int(sys.argv[2]),
+                                    json.loads(sys.argv[4]))
     elif len(sys.argv) == 4:
         if sys.argv[3] == "update":
             current_delay_path = sys.argv[1]
