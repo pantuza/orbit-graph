@@ -31,12 +31,13 @@ classification depends only on orbital geometry, not on the routing protocol.
   \centering
   \includegraphics[width=\linewidth]{figures/handover_coverage_preserving.png}
   \caption{Data-plane outage at coverage-preserving GSL handovers, where a
-    replacement satellite is in view, reported as the worst outage per run over
-    ten repetitions, OSPF (red) against OrbitGraph (blue).
+    replacement satellite is in view. \revaudit{Each dot is a repetition's
+    longest detected outage in this class. OSPF (red) has nine observations
+    at 27 nodes. All other groups have ten.} OrbitGraph is blue.
     \revhandover{The probe detects no sustained outage for OrbitGraph, while
     OSPF reconverges for several seconds.}
     Violin is the estimated density, the box marks median and interquartile
-    range, and each dot is one repetition.}
+    range.}
   \label{fig:outage-preserving}
 \end{figure}
 
@@ -89,8 +90,10 @@ before they can establish satellite-path availability.}
   \label{fig:outage-ecdf}
 \end{figure}
 
-Figure~\ref{fig:outage-ecdf} pools every coverage-preserving handover repetition
-into a single empirical cumulative distribution function.
+\revaudit{Figure~\ref{fig:outage-ecdf} pools 49 OSPF and 50 OrbitGraph
+coverage-preserving observations. The 27-node OSPF run for seed 1003 has
+initialization and failure-recovery records but lacks the tick-53 handover
+snapshot and associated phase pings, so it contributes no handover sample.}
 The two curves separate completely: OrbitGraph reaches unit probability at 0\,s,
 whereas OSPF spreads across the full range, with distinct clusters near
 ${\sim}5$\,s and ${\sim}15$\,s that reflect the different handover geometries.
@@ -188,10 +191,13 @@ Continuous probes provide timing evidence for installation and shutdown.}
 \end{figure}
 
 Figure~\ref{fig:loss-by-phase} resolves packet loss by phase.
-\revhandover{The original scheduled OrbitGraph probes report zero measured
-loss in these phases. In the expiry-enforced follow-up, all four scheduled
-handover packets received replies at both sizes. At 102 nodes, three of four
-scheduled post-handover packets received replies.}
+\revaudit{Each recorded OrbitGraph handover or post-handover phase sent four
+packets per run. The recovered logs show 240 replies from 240 transmissions
+in each phase across 60 runs. The run archive records the requested link loss
+and the ping outcomes but contains no live traffic-control readback. The
+original phase plot encodes local probe failures without packet summaries
+as 100\%, so those observations indicate unavailable reachability rather
+than a measured loss fraction.}
 OSPF loss is phase-dependent and, more importantly, bimodal across repetitions:
 the distribution view shows that a handover either forwards cleanly (0\%) or is
 fully black-holed (100\%), with few intermediate outcomes.
