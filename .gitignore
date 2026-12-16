@@ -67,3 +67,8 @@ scale_results_paper/*
 simulation.json
 simulation_12x12.json
 figures/
+!/paper/figures/
+/paper/figures/*
+!/paper/figures/priority2_ablation.pdf
+!/paper/figures/luiz-otavio-bio.jpg
+/runs/
