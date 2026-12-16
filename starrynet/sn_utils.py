@@ -748,6 +748,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
                 if mode == "expiry" and deadline is not None:
                     futures[sat, ground] = executor.submit(expire, sat, ground, deadline)
             self._add_handover_links(tick, incoming)
+            links_up = time.monotonic()
             if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
                 qdiscs = {}
                 for sat, ground in sorted(set(incoming + outgoing)):
@@ -774,6 +775,7 @@ class sn_Emulation_Start_Thread(threading.Thread):
         with (artifact / "handover_pilot.jsonl").open("a") as fh:
             fh.write(json.dumps({
                 "tick": tick, "mode": mode, "event_start": event_start,
+                "links_up": links_up,
                 "proactive": proactive,
                 "install_start": install_start, "install_end": install_end,
                 "epoch_offset": time.time() - time.monotonic(),
@@ -953,9 +955,21 @@ class sn_Emulation_Start_Thread(threading.Thread):
                 else:
                     self._add_handover_links(int(current_time), incoming)
                     self._sdn_proactive_handover(current_time)
+                teardown_start = time.monotonic()
                 for s, f in outgoing:
                     print("del link " + str(s) + "-" + str(f) + "\n")
                     sn_del_link(s, f, self.container_id_list, self.remote_ssh)
+                teardown_end = time.monotonic()
+                if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+                    for node in range(self.constellation_size, len(self.container_id_list)):
+                        cid = self.container_id_list[node]
+                        check = sn_run_local_cmd(f"docker exec {cid} ip -o link show up dev eth0")
+                        if check.returncode or check.stdout.strip():
+                            raise RuntimeError(f"Management interface check failed at {current_time}: {cid}")
+                    with (artifact / "handover_teardown.jsonl").open("a") as fh:
+                        fh.write(json.dumps({"tick": int(current_time),
+                                             "teardown_start": teardown_start,
+                                             "teardown_end": teardown_end}) + "\n")
                 if not words:
                     return
                 self._sdn_topology_change(current_time)
