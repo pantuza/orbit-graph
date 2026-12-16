@@ -54,6 +54,7 @@ def audit(archive, figures):
 
         packet_counts = defaultdict(Counter)
         unavailable = []
+        no_summary = Counter()
         mismatches = []
         for row in rows("ping_raw"):
             nodes, rep = int(row["nodes"]), int(row["rep"])
@@ -65,10 +66,13 @@ def audit(archive, figures):
                 content = evidence[path].decode(errors="replace")
             except KeyError:
                 unavailable.append(path)
+                no_summary[row["mode"], row["phase"], "missing_file"] += 1
                 continue
             match = re.search(r"(\d+) packets transmitted,\s*(\d+) (?:packets )?received", content)
             if not match:
                 unavailable.append(path)
+                reason = "unreachable" if "unreachable" in content.lower() else "missing_summary"
+                no_summary[row["mode"], row["phase"], reason] += 1
                 continue
             sent, received = map(int, match.groups())
             if sent and abs(100 * (sent - received) / sent - float(row["loss_pct"])) > 0.1:
@@ -92,6 +96,8 @@ def audit(archive, figures):
             "phase_packet_counts": [dict(mode=m, phase=p, **counts)
                                     for (m, p), counts in sorted(packet_counts.items())],
             "unavailable_ping_files": unavailable,
+            "ping_without_packet_summary": [dict(mode=m, phase=p, reason=r, runs=count)
+                                            for (m, p, r), count in sorted(no_summary.items())],
             "ping_loss_mismatches": mismatches,
         }
 
