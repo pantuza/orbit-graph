@@ -1,0 +1,200 @@
+{
+  "figure_matches": {
+    "handover_coverage_preserving.png": {
+      "identical": true,
+      "archive_sha256": "c77cbffc2066013a9d027614cb39052a3f3ec784b291571bd48e2fb8caf0970f"
+    },
+    "handover_coverage_gap.png": {
+      "identical": true,
+      "archive_sha256": "564fec46f54e181b469c25c66bbc01a72c139aab26489897d2b2342a56ab1992"
+    },
+    "outage_ecdf.png": {
+      "identical": true,
+      "archive_sha256": "29a3217d419b21c44ab86f0169c8959074cf25bea60bb1681a538cdf543c96fe"
+    },
+    "loss_by_phase.png": {
+      "identical": true,
+      "archive_sha256": "5db38da7fff185758d2f057d3e53b25956b75442f554b6990a905364da01afd5"
+    }
+  },
+  "outage_counts": [
+    {
+      "nodes": 102,
+      "mode": "ospf",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 102,
+      "mode": "sdn",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 27,
+      "mode": "ospf",
+      "event": "handover",
+      "runs": 9
+    },
+    {
+      "nodes": 27,
+      "mode": "sdn",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 38,
+      "mode": "ospf",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 38,
+      "mode": "sdn",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 51,
+      "mode": "ospf",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 51,
+      "mode": "sdn",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 66,
+      "mode": "ospf",
+      "event": "coverage_gap",
+      "runs": 10
+    },
+    {
+      "nodes": 66,
+      "mode": "sdn",
+      "event": "coverage_gap",
+      "runs": 10
+    },
+    {
+      "nodes": 83,
+      "mode": "ospf",
+      "event": "handover",
+      "runs": 10
+    },
+    {
+      "nodes": 83,
+      "mode": "sdn",
+      "event": "handover",
+      "runs": 10
+    }
+  ],
+  "missing_outage_samples": [
+    {
+      "nodes": 27,
+      "mode": "ospf",
+      "event": "handover",
+      "rep": 3
+    }
+  ],
+  "phase_packet_counts": [
+    {
+      "mode": "ospf",
+      "phase": "handover",
+      "runs": 49,
+      "transmitted": 196,
+      "received": 176
+    },
+    {
+      "mode": "ospf",
+      "phase": "post_handover",
+      "runs": 32,
+      "transmitted": 128,
+      "received": 128
+    },
+    {
+      "mode": "ospf",
+      "phase": "post_init",
+      "runs": 60,
+      "transmitted": 240,
+      "received": 217
+    },
+    {
+      "mode": "ospf",
+      "phase": "steady",
+      "runs": 59,
+      "transmitted": 236,
+      "received": 236
+    },
+    {
+      "mode": "sdn",
+      "phase": "handover",
+      "runs": 60,
+      "transmitted": 240,
+      "received": 240
+    },
+    {
+      "mode": "sdn",
+      "phase": "post_handover",
+      "runs": 60,
+      "transmitted": 240,
+      "received": 240
+    },
+    {
+      "mode": "sdn",
+      "phase": "post_init",
+      "runs": 60,
+      "transmitted": 240,
+      "received": 222
+    },
+    {
+      "mode": "sdn",
+      "phase": "steady",
+      "runs": 60,
+      "transmitted": 240,
+      "received": 240
+    }
+  ],
+  "unavailable_ping_files": [
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r1/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r2/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r4/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r5/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r6/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r7/ping-26-27_55.txt",
+    "orbit-graph/starlink-5-5-550-53-grid-LeastDelay-ospf-full-5x5-r8/ping-26-27_55.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r1/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r2/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r3/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r4/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r5/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r6/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r7/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r8/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r9/ping-37-38_25.txt",
+    "orbit-graph/starlink-6-6-550-53-grid-LeastDelay-ospf-full-6x6-r10/ping-37-38_25.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r1/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r1/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r2/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r2/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r3/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r3/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r4/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r4/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r5/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r5/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r6/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r6/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r7/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r7/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r8/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r8/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r9/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r9/ping-50-51_145.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r10/ping-50-51_143.txt",
+    "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r10/ping-50-51_145.txt"
+  ],
+  "ping_loss_mismatches": []
+}
