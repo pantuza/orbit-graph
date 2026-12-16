@@ -14,6 +14,9 @@ design and performance at scale~\cite{kassing2020exploring,lai2020starperf}.
 As these systems grow to thousands of nodes carrying production traffic, the
 network layer faces a defining challenge: it must keep packets flowing while the
 physical topology is in perpetual, rapid motion.
+\revemulation{Starlink terminal measurements show latency and throughput
+changes around periodic network reconfigurations~\cite{mohan2024starlink},
+motivating attention to forwarding continuity during topology changes.}
 
 Because satellites orbit continuously, a LEO network is most naturally described
 as a \emph{time-varying graph} in which inter-satellite and ground--satellite
@@ -52,8 +55,8 @@ $G_t$; an incremental, make-before-break FIB install that programs only changed
 next-hops, reducing handover updates by roughly two orders of magnitude relative
 to a full-table push; a proactive handover mechanism that commits the new
 forwarding state while both contacts briefly coexist; and an empirical study
-showing 0\,ms data-plane outage on coverage-preserving GSL handovers where OSPF
-incurs multi-second black holes, alongside millisecond-range shortest-path
+\revhandover{showing no detected sustained outage on coverage-preserving GSL
+handovers where OSPF incurs multi-second black holes}, alongside millisecond-range shortest-path
 recomputation, together with a characterization of the boundaries of the
 approach: a satellite coverage gap that severs the path for both protocols, and
 unplanned bulk failure where centralized install does not yet outperform
