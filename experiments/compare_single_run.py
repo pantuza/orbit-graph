@@ -315,6 +315,17 @@ def _run(
     )
     sn.create_nodes()
     sn.create_links()
+    if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+        # Docker can restore its default route after a network attach or
+        # detach. Keep the management interface down throughout the trial.
+        # The host still reaches each container through docker exec.
+        for cid in sn.container_id_list:
+            command = ["docker", "exec", str(cid), "ip"]
+            subprocess.run(command + ["link", "set", "dev", "eth0", "down"], check=True)
+            active = subprocess.check_output(command + ["-o", "link", "show", "up", "dev", "eth0"], text=True)
+            if active.strip():
+                raise RuntimeError(f"Docker management interface remains up in {cid}")
+        print(f"[P5] Verified Docker management interfaces down on {len(sn.container_id_list)} nodes")
 
     # Topo_leo_change.txt is written by create_links(); read the GSL handover
     # tick now so full-profile pings can be scheduled relative to it.
@@ -377,18 +388,6 @@ def _run(
     outage_probe = None
     pilot_probe = None
     if profile == "full":
-        if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
-            # Remove the Docker fallback without masking OSPF destination prefixes.
-            for cid in sn.container_id_list:
-                command = ["docker", "exec", str(cid), "ip", "-4", "route"]
-                defaults = subprocess.check_output(command + ["show", "default"], text=True)
-                for route in defaults.splitlines():
-                    if "dev eth0" in route:
-                        subprocess.run(command + ["del", "default", "dev", "eth0"], check=True)
-                remaining = subprocess.check_output(command + ["show", "default"], text=True)
-                if "dev eth0" in remaining:
-                    raise RuntimeError(f"Docker fallback remains in {cid}")
-            print(f"[P5] Verified Docker default route removal on {len(sn.container_id_list)} nodes")
         if os.environ.get("ORBITGRAPH_HANDOVER_ISOLATE_PROBE") == "1":
             try:
                 guard_probe_route(sn, gs1, gs2)
