@@ -105,6 +105,101 @@ capabilities.
 
 ## Control-plane metrics (routing events vs steady state)
 
+### Contact-expiry pilot
+
+Run the observer offline to export one-second visibility samples before
+nearest-satellite selection and the antenna cap. For example:
+
+```bash
+python -m experiments.handover_visibility /tmp/visibility-10x10 --grid 10 --duration 400
+```
+
+The output directory must be new. Each row gives modeled simultaneous
+visibility and time remaining at the scheduled swap. Censored intervals are
+lower bounds. The configured one-antenna selection still limits simultaneous
+service, and the model's visibility criteria are an abstraction of RF coverage.
+
+On a Docker host, run matched SDN trials with separate artifact suffixes:
+
+```bash
+ORBITGRAPH_HANDOVER_PILOT=baseline ORBITGRAPH_HANDOVER_TICK=45 python -m experiments.compare_single_run --mode sdn --profile full --orbits 10 --sats 10 --duration 400 --seed 1000 --suffix p1-baseline
+ORBITGRAPH_HANDOVER_PILOT=expiry ORBITGRAPH_HANDOVER_TICK=45 python -m experiments.compare_single_run --mode sdn --profile full --orbits 10 --sats 10 --duration 400 --seed 1000 --suffix p1-expiry
+```
+
+The test uses an event-relative monotonic deadline. In expiry mode, the
+ground-side interface disable runs independently of FIB installation. The
+emulation loop waits for both operations before resuming, so later event
+timings in that run cannot serve as independent expiry tests. Use a fresh run
+for each target tick. The expiry log gives the command's start and completion,
+which bracket the actual interface transition on a successful command. Check
+the bracket against the deadline and flag late failures or censored contacts.
+
+Compare `handover_pilot.jsonl` and the SDN snapshots with both raw probes
+(10 and 50 Hz) and `handover_ping_counts.json`. Both probes use kernel source
+selection, which can change the source IPv4 address during a source-side
+handover. Look for sustained loss near
+both the route update and the actual expiry. The original outage summary
+aligns to route updates and its onset window can miss a later expiry. Phase
+pings are tick-labeled and can run after the blocking install. Verify active
+netem settings and retain forwarding traces before making a data-plane claim.
+In OrbStack, a delay-only netem update cleared the active loss setting. Newly
+created ground links still had their configured loss. Record the qdisc state
+at the handover when reporting the loss rate.
+
+For a coverage-gap control, set `ORBITGRAPH_HANDOVER_ISOLATE_PROBE=1`.
+The pilot adds a lower-priority unreachable route for the peer at each probe
+endpoint. It preserves an installed satellite path and prevents the endpoint
+from selecting Docker's default gateway when the satellite route disappears.
+Check for local send errors as well as missing replies, since a locally
+rejected send may have no ICMP sequence in the probe log.
+
+For the matched routing ablation, use expiry mode and the fallback guard on
+all trials. Set `ORBITGRAPH_HANDOVER_STOP_AFTER_TARGET=1` with an explicit
+`ORBITGRAPH_HANDOVER_TICK` to collect five seconds of continuous probes after
+the target event. Compare the default proactive incremental run with
+`SDN_PROACTIVE_HANDOVER=0` for reactive incremental and with
+`SDN_FULL_REINSTALL=1` for proactive full installation. Keep grid, duration,
+target tick, seed, and probe rates fixed. Read installation metrics from the
+`proactive_handover` snapshot for proactive trials and the `topology_change`
+snapshot for reactive trials. The reactive update starts after the expiry
+and link teardown, so a negative margin means the update finished after the
+modeled deadline. Report the continuous probes separately for installation and
+expiry. Scheduled phase probes after the target are omitted in this mode.
+
+### Scaling and control delivery
+
+The deployment measurements separate local Docker overhead, offline route
+computation, and an illustrative in-band delivery scenario. The default
+controller sends commands over the Docker management path. In an instrumented
+install, `install_prepare_ms` covers forwarding setup and interface discovery,
+`install_plan_ms` covers gateway resolution and route-key comparison, and
+`install_apply_ms` covers Docker command dispatch and completion. Application
+time includes Docker overhead.
+
+The larger OrbStack emulation uses 146 nodes and targets swap tick 18 with
+98 seconds of modeled visibility remaining. Use the same expiry and probe
+guards as the routing ablation. The synthetic offline benchmark uses square
+wrapped grids of 10, 16, 24 and 32 satellites per side, plus two ground nodes.
+It moves one ground attachment to the adjacent satellite and uses the same
+all-pairs forwarding-table computation as the emulator. Report matrix
+conversion, FIB computation, and next-hop differencing separately. Logical
+FIB entries count source/destination pairs. Kernel route writes can differ
+because a destination can have several routable addresses.
+
+The delivery scenario places the controller at the ground station whose
+contact stays unchanged at the tested swap. It assumes agents reached over
+the pre-swap graph and parallel replies. Estimate delivery as one modeled
+round trip on the longest path from that gateway plus serialization of the aggregate
+logical update payload at a stated goodput. Keep transport overhead explicit
+by varying the payload size. Compare the resulting delivery time plus
+measured local event-to-install time with the modeled visibility deadline.
+This sensitivity analysis assumes available forwarding paths, and the estimate
+excludes queueing, retries, authentication setup, and production agent timing.
+The larger synthetic cases measure computation and logical FIB churn.
+The current ground-station address scheme uses the node index as an IPv4
+octet. Extending the live harness beyond that address range requires an
+addressing change, in addition to provisioning containers and links.
+
 ### SDN (central controller + kernel static routes)
 
 | Metric | Source | Interpretation |
