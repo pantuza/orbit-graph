@@ -1,6 +1,7 @@
 """Run the audited StarryNet sweep serially, resuming from validated trials."""
 
 import argparse
+from contextlib import ExitStack
 import fcntl
 import json
 import os
@@ -28,7 +29,9 @@ def validate_gap_control(root, seed):
         data = trial / json.loads(marker.read_text())["attempt"] / "artifacts"
         events = [json.loads(line) for line in (data / "handover_pilot.jsonl").read_text().splitlines()]
         gap = next(event for event in events if event["tick"] == 193)
-        start = gap["event_start"] + gap["epoch_offset"]
+        teardown = [json.loads(line) for line in (data / "handover_teardown.jsonl").read_text().splitlines()]
+        gap_end = next(event["teardown_end"] for event in teardown if event["tick"] == 193)
+        start = gap_end + gap["epoch_offset"]
         samples = parse_probe(str(data / "pilot-probe-65-66-50hz.txt"))
         observations = [ok for stamp, ok in samples if start + 10 <= stamp < start + 12]
         if not observations or any(observations):
@@ -76,7 +79,7 @@ def run_trial(root, side, duration, mode, seed):
         shutil.move(artifacts, attempt / "artifacts")
     data = attempt / "artifacts"
     if (result.returncode or not marker or "Traceback (most recent call last)" in console
-            or "[P5] Verified Docker default route removal" not in console
+            or "[P5] Verified Docker management interfaces down" not in console
             or "[P5] refreshed" not in console):
         raise RuntimeError(f"Trial did not finish cleanly: {attempt / 'console.log'}")
     counts = json.loads((data / "handover_ping_counts.json").read_text())
@@ -89,6 +92,9 @@ def run_trial(root, side, duration, mode, seed):
     qdiscs = [json.loads(line) for line in (data / "handover_qdisc.jsonl").read_text().splitlines()]
     if not qdiscs or any("loss 1%" not in qdisc for row in qdiscs for qdisc in row["qdiscs"].values()):
         raise RuntimeError(f"Unexpected ground-link qdisc: {attempt}")
+    teardown = [json.loads(line) for line in (data / "handover_teardown.jsonl").read_text().splitlines()]
+    if [row["tick"] for row in teardown] != [row["tick"] for row in qdiscs]:
+        raise RuntimeError(f"Incomplete topology-event audit: {attempt}")
     complete = {"attempt": identifier, "elapsed_s": round(time.monotonic() - start, 2),
                 "steady_counts": counts["steady"]}
     staged = trial / ".complete.json"
@@ -101,11 +107,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "runs/priority5")
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument("--after-lock", type=Path, help="Wait for another batch to release its lock")
     args = parser.parse_args()
     plan = json.loads((ROOT / "simulation_paper.json").read_text())
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    with (root / ".lock").open("w") as lock:
+    with ExitStack() as resources:
+        if args.after_lock:
+            predecessor = resources.enter_context(args.after_lock.open("r"))
+            print(f"Waiting for {args.after_lock}", flush=True)
+            fcntl.flock(predecessor, fcntl.LOCK_EX)
+        lock = resources.enter_context((root / ".lock").open("w"))
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if not args.pilot:
             validate_gap_control(root, plan["base_seed"] + 1)
