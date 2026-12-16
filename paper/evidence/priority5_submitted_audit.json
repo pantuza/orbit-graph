@@ -210,5 +210,10 @@
       "runs": 27
     }
   ],
-  "ping_loss_mismatches": []
+  "ping_loss_mismatches": [],
+  "outage_reconstruction": {
+    "reconstructed": 689,
+    "missing": 0,
+    "mismatched": 0
+  }
 }
