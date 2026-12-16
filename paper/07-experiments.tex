@@ -54,7 +54,11 @@ reachability.
 At $t{=}5$, thirty percent of satellites are chosen pseudorandomly (seeded per
 repetition); all interfaces on those nodes receive 100\% loss via traffic
 control, modeling satellite failure.
-At $t{=}10$, the same interfaces revert to the configured 1\% loss rate.
+\revhandover{At $t{=}10$, the recovery script requests the configured 1\%
+loss rate on the affected interfaces. In the follow-up runs, delay-only
+traffic-control updates cleared the loss setting on existing links, while
+newly created ground links retained their configured 1\% loss. These checks
+establish the active settings in the follow-up environment.}
 The first scheduled GSL handover adds a new ground--satellite link and removes
 an old one at a geometry-dependent tick (e.g., $t{=}53$ on $5{\times}5$,
 $t{=}23$ on $6{\times}6$).
@@ -70,6 +74,9 @@ container for the entire emulation; timestamps are aligned to control-plane
 snapshot wall times.
 Outage onset requires a sustained loss burst ($\geq$3 consecutive unreplied
 ICMP sequences); recovery requires $\geq$3 consecutive replies.
+\revhandover{At the nominal 10\,Hz sampling rate, this rule can miss brief
+interruptions and excludes isolated losses by design. A reported zero
+therefore denotes no detected sustained interruption.}
 This metric is symmetric for OSPF and OrbitGraph and captures multi-second OSPF
 black holes that tick-scheduled pings would miss when route install blocks the
 emulation loop.
@@ -84,6 +91,52 @@ For OSPF we record BIRD route-dump collection time as an observation cost; it
 is not equated with OrbitGraph install time.
 Headline control-plane comparisons at handover contrast OSPF collection against
 OrbitGraph compute plus incremental install at the proactive-handover snapshot.
+
+\subsection{\revhandover{Contact-expiry follow-up}}
+\label{sec:expiry-method}
+
+\revhandover{We replay the first coverage-preserving swap on 27 and 102 nodes
+in OrbStack with one matched baseline and expiry-enforced trial per size.
+Each pair uses the same contact sequence and damage seed (1000).
+We calculate the remaining contact time from one-second orbital visibility
+samples before applying the serving-satellite selection cap.
+At the scheduled swap, a monotonic timer runs independently of installation
+and disables the outgoing ground interface at the modeled deadline.
+The install margin is the interval from completion of the proactive update
+to that deadline. This event-relative test isolates one swap per run and
+allows both emulated links to coexist.}
+
+\revhandover{We record a nominal 50\,Hz ICMP stream alongside the original
+10\,Hz probe, plus packet traces and kernel route changes at sampled nodes.
+Both streams use kernel source-address selection. We repeat the 102-node
+baseline through the same first swap for the supplemental comparison after
+a source-bound probe failed before the event. The scheduled phase probes
+attempt four packets per phase in the paired trials. They can run after a
+blocking update, so we use the continuous probes to observe installation
+and shutdown. In the 66-node coverage-gap control, a lower-priority
+unreachable route at each ground endpoint prevents probe traffic from
+falling back to a Docker gateway when the satellite route disappears.}
+
+\revablation{A matched ablation uses the same swap on each of the 27- and
+102-node grids, with damage seeds 1000 and 1001. Each group compares proactive
+incremental, reactive incremental, and proactive full installation, yielding
+12 trials. The variants share centralized shortest-path computation, orbital
+inputs, contact deadlines, and guarded 10 and 50\,Hz probes. Reactive
+installation starts after outgoing-link shutdown and teardown. Full
+installation clears the controller's prior route-key cache and rewrites all
+desired entries at the swap. We report the span from the first to the last
+miss in a burst of at least three consecutive misses. The expiry window begins
+0.2\,s before confirmation of shutdown and ends 2\,s after the later of
+shutdown and completion of the update.}
+
+\revemulation{The OpenSN replay uses the 27-node topology and the 106\,s
+modeled overlap from the contact-expiry experiment. A separate replay driver
+uses OpenSN's Linux virtual-link implementation and installs OrbitGraph's
+41 changed logical next hops using one stable destination address per node.
+It holds shared link delays at their pre-swap values, applies 1\% loss on the
+incoming link, and disables the outgoing link on a separate timer. The
+10 and 50\,Hz probes run during the swap. This setup checks forwarding
+continuity with a second link implementation.}
 
 \subsection{Repetitions and aggregation}
 
