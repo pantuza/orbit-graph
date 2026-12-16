@@ -39,20 +39,19 @@ failures or convergence delay.
 OrbitGraph instead centralizes shortest-path computation on delay-weighted
 graphs and measures end-to-end outage during handover.
 
-Orbit-predictive shortest path first (OPSPF) keeps OSPF-style hello and
-link-state machinery but uses orbit prediction so regular motion generates no
-protocol traffic, with only failures triggering updates~\cite{pam:opspf:2019}.
-Evaluated on 48 satellites, it reduces convergence time over vanilla OSPF.
-OrbitGraph removes distributed flooding entirely, recomputing $G_t$ from
-ephemeris and programming routes directly to target zero handover outage through
-proactive install ordering.
+\revablation{Orbit Prediction Shortest Path First (OPSPF) periodically
+computes routing tables from predicted orbital motion and invokes on-demand
+routing for irregular changes, including failures and recovery~\cite{pam:opspf:2019}.
+OrbitGraph uses a centralized controller to install changed Linux forwarding
+entries ahead of a scheduled ground-link expiry.}
 
 Our OSPF baseline, BIRD on StarryNet~\cite{lai2023starrynet}, represents the
 reactive link-state approach from early protocol studies~\cite{sidhu:ospf:1993}
 and widely used in LEO evaluations~\cite{manzanareslopez2025comprehensive}.
 It reconverges only after full topology mutation, which
 Section~\ref{sec:analysis} shows can black-hole traffic for several seconds at
-GSL handover, the behavior OrbitGraph eliminates.
+GSL handover\revhandover{. Scheduled OrbitGraph updates reduced detected
+sustained interruptions in the evaluated coverage-preserving events}.
 
 Terrestrial ad hoc routing, such as ad hoc on-demand distance vector
 (AODV)~\cite{perkins:aodv:1999} and greedy perimeter stateless routing
@@ -119,6 +118,14 @@ StarryNet~\cite{lai2023starrynet} emulates real TCP/IP and OSPF in containers
 and is our evaluation harness, which OrbitGraph extends with a centralized
 controller, incremental kernel route install, and proactive handover
 (Section~\ref{sec:simulation}).
+\revemulation{OpenSN provides Linux container networking with configurable
+virtual links~\cite{lu2025opensn}. xeoverse uses Mininet and precomputes
+topology and routing updates to support real-time replay~\cite{kassem2024xeoverse}.
+CosmoSim uses graph-flow models to estimate aggregate capacity under radio
+and traffic-engineering constraints~\cite{bhosale2025cosmosim}.
+We use OpenSN's virtual links to check whether proactive route installation
+can maintain packet delivery across an independently timed contact expiry
+with a second link implementation.}
 A recent review of LEO/NTN routing spanning classical, learning-based, and
 quantum methods finds the evidence base predominantly simulation-driven, with
 limited testbed or emulation support and often simplified control-plane
