@@ -38,6 +38,8 @@ class Observer():
                             num_orbits, num_sats_per_orbit, duration, fac_ll,
                             sat_lla, bound_dis, alpha, antenna_num, path):
         delay_matrix = np.zeros((fac_num + sat_num, fac_num + sat_num))
+        audit = os.environ.get("ORBITGRAPH_HANDOVER_PILOT") in ("baseline", "expiry")
+        visibility = []
         for cur_time in range(duration):
             for i in range(0, fac_num):
                 access_list = {}
@@ -59,6 +61,9 @@ class Observer():
                         if dist < bound_dis:
                             # [satellite index，distance]
                             access_list.update({j: dist})
+                if audit:
+                    visibility.append((cur_time + 1, sat_num + i + 1,
+                                       [sat + 1 for sat in access_list]))
                 if len(access_list) > antenna_num:
                     sorted_access_list = dict(
                         sorted(access_list.items(), key=lambda item: item[1]))
@@ -110,6 +115,9 @@ class Observer():
                        delimiter=',')
             for i in range(len(delay_matrix)):
                 delay_matrix[i, ...] = 0
+        if audit:
+            with open(os.path.join(path, "gsl_visibility.json"), "w") as fh:
+                json.dump(visibility, fh)
 
     def to_cbf(self, lat_long,
                length):  # the xyz coordinate system. length: number of nodes
