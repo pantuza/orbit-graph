@@ -196,5 +196,19 @@
     "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r10/ping-50-51_143.txt",
     "orbit-graph/starlink-7-7-550-53-grid-LeastDelay-ospf-full-7x7-r10/ping-50-51_145.txt"
   ],
+  "ping_without_packet_summary": [
+    {
+      "mode": "ospf",
+      "phase": "handover",
+      "reason": "unreachable",
+      "runs": 10
+    },
+    {
+      "mode": "ospf",
+      "phase": "post_handover",
+      "reason": "unreachable",
+      "runs": 27
+    }
+  ],
   "ping_loss_mismatches": []
 }
