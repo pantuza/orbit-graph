@@ -48,6 +48,20 @@ def _parse_ping(path: str) -> dict:
     return {"loss": loss, "avg_ms": avg_ms}
 
 
+def ping_packet_counts(path: str) -> dict:
+    """Read observed counts without imputing missing or truncated summaries."""
+    if not os.path.isfile(path):
+        return {"transmitted": None, "received": None, "lost": None}
+    with open(path, encoding="utf-8") as fh:
+        match = re.search(r"(\d+) packets transmitted,\s*(\d+) (?:packets )?received",
+                          fh.read())
+    if not match:
+        return {"transmitted": None, "received": None, "lost": None}
+    transmitted, received = map(int, match.groups())
+    return {"transmitted": transmitted, "received": received,
+            "lost": transmitted - received}
+
+
 def _load_snapshots(metrics_dir: str) -> list[dict]:
     out = []
     for path in sorted(glob.glob(os.path.join(metrics_dir, "snapshot_*.json"))):
