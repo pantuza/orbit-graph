@@ -964,9 +964,9 @@ class sn_Emulation_Start_Thread(threading.Thread):
                     for left, right in outgoing:
                         for src, dst in ((left, right), (right, left)):
                             cid = self.container_id_list[src - 1]
-                            links = sn_run_local_cmd(f"docker exec {cid} ip -o link show")
+                            links = sn_run_local_cmd(f"docker exec {cid} ip -o link show up")
                             if links.returncode or f" B{src}-eth{dst}@" in links.stdout or f" B{src}-eth{dst}:" in links.stdout:
-                                raise RuntimeError(f"Outgoing link not detached at {current_time}: B{src}-eth{dst}")
+                                raise RuntimeError(f"Outgoing link remains up at {current_time}: B{src}-eth{dst}")
                     routes = {}
                     for node in range(self.constellation_size, len(self.container_id_list)):
                         cid = self.container_id_list[node]
@@ -1592,6 +1592,21 @@ def sn_establish_new_GSL(container_id_list, matrix, constellation_size, bw,
 
 
 def sn_del_link(first_index, second_index, container_id_list, remote_ssh):
+    if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+        name = f"GSL_{first_index}-{second_index}"
+        for src, dst in ((first_index, second_index), (second_index, first_index)):
+            cid = container_id_list[src - 1]
+            device = f"B{src}-eth{dst}"
+            result = sn_run_local_cmd(f"docker exec {cid} ip link set dev {device} down")
+            if result.returncode:
+                raise RuntimeError(f"Could not disable {device}: {result.stderr.strip()}")
+            result = sn_run_local_cmd(f"docker network disconnect -f {name} {cid}")
+            if result.returncode:
+                print(f"[P5] Docker disconnect {name} from {cid}: {result.stderr.strip()}")
+        result = sn_run_local_cmd(f"docker network rm {name}")
+        if result.returncode:
+            print(f"[P5] Docker network removal {name}: {result.stderr.strip()}")
+        return
     sn_remote_cmd(
         remote_ssh, "docker exec -d " +
         str(container_id_list[second_index - 1]) + " ip link set dev B" +
