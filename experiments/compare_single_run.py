@@ -322,10 +322,16 @@ def _run(
         for cid in sn.container_id_list:
             command = ["docker", "exec", str(cid), "ip"]
             subprocess.run(command + ["link", "set", "dev", "eth0", "down"], check=True)
+            # Per-link and station Docker bridges also have host gateways.
+            # Permit the more-specific satellite routes and reject fallback
+            # to any default gateway for emulated ground-station addresses.
+            subprocess.run(command + ["-4", "route", "replace", "unreachable", "9.0.0.0/8",
+                                      "metric", "32767"], check=True)
             active = subprocess.check_output(command + ["-o", "link", "show", "up", "dev", "eth0"], text=True)
             if active.strip():
                 raise RuntimeError(f"Docker management interface remains up in {cid}")
         print(f"[P5] Verified Docker management interfaces down on {len(sn.container_id_list)} nodes")
+        print("[P5] Installed ground-address fallback guard on all nodes")
 
     # Topo_leo_change.txt is written by create_links(); read the GSL handover
     # tick now so full-profile pings can be scheduled relative to it.
