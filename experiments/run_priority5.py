@@ -106,7 +106,7 @@ def run_trial(root, side, duration, mode, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "runs/priority5-final")
+    parser.add_argument("--output", type=Path, default=ROOT / "runs/priority5-verified")
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--gap-only", action="store_true", help="Run and validate the 66-node controls")
     parser.add_argument("--after-lock", type=Path, help="Wait for another batch to release its lock")
