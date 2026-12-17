@@ -60,8 +60,8 @@ flooding completes~\cite{sidhu:ospf:1993}.
   \caption{Data-plane outage at coverage-gap events, where a ground station has
     no satellite in view, reported as the worst outage per run over ten
     repetitions, OSPF (red) against OrbitGraph (blue).
-    \revhandover{The plot shows the original probe observations.
-    Recovery attribution requires an audit for Docker gateway forwarding.}
+    \revaudit{The historical measurements include possible Docker gateway
+    forwarding during the gap.}
     Violin is the estimated density, the box marks median and interquartile
     range, and each dot is one repetition.}
   \label{fig:outage-gap}
@@ -73,8 +73,12 @@ retains the outgoing link until installation returns in those runs.
 Section~\ref{sec:expiry-results} tests the timing assumption independently.
 At the 66-node coverage gap, the station has no replacement contact.
 The follow-up identified a Docker gateway path that can produce apparent
-recovery despite the gap. The plotted recovery durations require verification
-before they can establish satellite-path availability.}
+recovery despite the gap.}
+\revaudit{In one guarded pilot per routing mode, we verified link teardown
+and blocked Docker gateway fallback to both ground stations. In the two-second
+window beginning 10\,s after teardown, the nominal 50\,Hz probe received no
+replies from 91 observed sequences for OSPF and 80 for OrbitGraph. Both pilots
+completed after replacement links attached.}
 
 \begin{figure}[!h]
   \centering
@@ -376,7 +380,7 @@ a dynamic graph with known handover schedules, centralized shortest-path control
     Scenario & OSPF & OrbitGraph & Comment \\
     \hline
     Coverage-preserving handover & 0.4--15\,s & \revhandover{Undetected} & \revhandover{Sustained outage} \\
-    Coverage-gap event       & \revhandover{Audit pending} & \revhandover{Audit pending} & \revhandover{Gateway fallback check} \\
+    Coverage-gap pilot       & \revaudit{0/91 replies} & \revaudit{0/80 replies} & \revaudit{Guarded window} \\
     \revhandover{Phase loss} & Up to 100\% & \revhandover{0\% sampled} & Fig.~\ref{fig:loss-by-phase} \\
     Steady-state RTT         & Similar & Similar & Same LeastDelay paths \\
     Dijkstra compute         & n/a & 1–13\,ms & Scales mildly \\
