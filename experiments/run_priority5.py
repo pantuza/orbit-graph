@@ -80,6 +80,7 @@ def run_trial(root, side, duration, mode, seed):
     data = attempt / "artifacts"
     if (result.returncode or not marker or "Traceback (most recent call last)" in console
             or "[P5] Verified Docker management interfaces down" not in console
+            or "[P5] Installed ground-address fallback guard" not in console
             or "[P5] refreshed" not in console):
         raise RuntimeError(f"Trial did not finish cleanly: {attempt / 'console.log'}")
     counts = json.loads((data / "handover_ping_counts.json").read_text())
@@ -107,6 +108,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "runs/priority5")
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument("--gap-only", action="store_true", help="Run and validate the 66-node controls")
     parser.add_argument("--after-lock", type=Path, help="Wait for another batch to release its lock")
     args = parser.parse_args()
     plan = json.loads((ROOT / "simulation_paper.json").read_text())
@@ -119,20 +121,24 @@ def main():
             fcntl.flock(predecessor, fcntl.LOCK_EX)
         lock = resources.enter_context((root / ".lock").open("w"))
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if not args.pilot:
+        if not (args.pilot or args.gap_only):
             validate_gap_control(root, plan["base_seed"] + 1)
         for grid in plan["constellations"]:
             side = int(grid["size"].split("x")[0])
+            if args.gap_only and side != 8:
+                continue
             if args.pilot and side not in (5, 8, 10):
                 continue
-            reps = 1 if args.pilot else plan["reps"]
+            reps = 1 if args.pilot or args.gap_only else plan["reps"]
             for seed in range(plan["base_seed"] + 1, plan["base_seed"] + reps + 1):
                 for mode in plan["modes"]:
                     run_trial(root, side, grid["duration"], mode, seed)
         from experiments.summarize_priority5 import summarize
 
         summarize(root, root / "summary")
-        if not args.pilot:
+        if args.gap_only:
+            validate_gap_control(root, plan["base_seed"] + 1)
+        if not (args.pilot or args.gap_only):
             from experiments.plot_results import generate_figures
 
             generate_figures(str(root / "summary"), str(root / "candidate_figures"))
