@@ -325,8 +325,11 @@ def _run(
             # Per-link and station Docker bridges also have host gateways.
             # Permit the more-specific satellite routes and reject fallback
             # to any default gateway for emulated ground-station addresses.
-            subprocess.run(command + ["-4", "route", "replace", "unreachable", "9.0.0.0/8",
-                                      "metric", "32767"], check=True)
+            # The link-attachment subnets are 9.1/16 and 9.2/16. Docker
+            # refuses to attach them if a broader overlapping route exists.
+            for station in (gs1, gs2):
+                subprocess.run(command + ["-4", "route", "replace", "unreachable",
+                                          f"9.{station}.0.0/16", "metric", "32767"], check=True)
             active = subprocess.check_output(command + ["-o", "link", "show", "up", "dev", "eth0"], text=True)
             if active.strip():
                 raise RuntimeError(f"Docker management interface remains up in {cid}")
