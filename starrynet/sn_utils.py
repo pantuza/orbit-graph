@@ -961,15 +961,27 @@ class sn_Emulation_Start_Thread(threading.Thread):
                     sn_del_link(s, f, self.container_id_list, self.remote_ssh)
                 teardown_end = time.monotonic()
                 if os.environ.get("ORBITGRAPH_AUDIT_NETEM") == "1":
+                    for left, right in outgoing:
+                        for src, dst in ((left, right), (right, left)):
+                            cid = self.container_id_list[src - 1]
+                            links = sn_run_local_cmd(f"docker exec {cid} ip -o link show")
+                            if links.returncode or f" B{src}-eth{dst}@" in links.stdout or f" B{src}-eth{dst}:" in links.stdout:
+                                raise RuntimeError(f"Outgoing link not detached at {current_time}: B{src}-eth{dst}")
+                    routes = {}
                     for node in range(self.constellation_size, len(self.container_id_list)):
                         cid = self.container_id_list[node]
                         check = sn_run_local_cmd(f"docker exec {cid} ip -o link show up dev eth0")
                         if check.returncode or check.stdout.strip():
                             raise RuntimeError(f"Management interface check failed at {current_time}: {cid}")
+                        for peer in range(self.constellation_size + 1, len(self.container_id_list) + 1):
+                            if peer != node + 1:
+                                route = sn_run_local_cmd(f"docker exec {cid} ip -4 route get 9.{peer}.{peer}.10")
+                                routes[f"{node + 1}->{peer}"] = (route.stdout + route.stderr).strip()
                     with (artifact / "handover_teardown.jsonl").open("a") as fh:
                         fh.write(json.dumps({"tick": int(current_time),
                                              "teardown_start": teardown_start,
-                                             "teardown_end": teardown_end}) + "\n")
+                                             "teardown_end": teardown_end,
+                                             "routes": routes}) + "\n")
                 if not words:
                     return
                 self._sdn_topology_change(current_time)
