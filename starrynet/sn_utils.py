@@ -817,6 +817,13 @@ class sn_Emulation_Start_Thread(threading.Thread):
     def run(self):
         ping_threads = []
         perf_threads = []
+        try:
+            self._run_events(ping_threads, perf_threads)
+        finally:
+            for worker in ping_threads + perf_threads:
+                worker.join()
+
+    def _run_events(self, ping_threads, perf_threads):
         pilot = os.environ.get("ORBITGRAPH_HANDOVER_PILOT")
         pilot_tick = os.environ.get("ORBITGRAPH_HANDOVER_TICK")
         visibility = {}
@@ -1071,10 +1078,6 @@ class sn_Emulation_Start_Thread(threading.Thread):
                 if timeptr >= self.duration:
                     return
         fi.close()
-        for ping_thread in ping_threads:
-            ping_thread.join()
-        for perf_thread in perf_threads:
-            perf_thread.join()
 
 
 def sn_check_utility(time_index, remote_ssh, file_path):
