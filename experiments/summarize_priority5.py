@@ -46,7 +46,7 @@ def summarize(root, output):
             sent = packet["transmitted"]
             text = (artifact / f"ping-{pair}_{row['time_tag']}.txt").read_text()
             row.update(packet, probe_status=("counted" if sent is not None else
-                                             "unreachable" if "unreachable" in text.lower()
+                                             "unreachable" if re.search(r"unreachable|no route to host", text, re.I)
                                              else "missing_count"))
             if not sent:
                 row["loss_pct"] = None
