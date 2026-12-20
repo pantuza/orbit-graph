@@ -10,14 +10,14 @@ end-to-end forwarding for multiple seconds.
 We propose OrbitGraph, a graph-centric software-defined routing scheme that
 recomputes shortest paths centrally and pushes only changed kernel routes
 \emph{before} the old ground-satellite link is torn down.
-Using container-based emulation from 27 to 100 satellites (including 2 ground stations), 
+Using container-based emulation with 25 to 100 satellites and two ground stations,
 we measure control-plane cost and data-plane availability with a continuous outage 
 probe aligned to routing events.
-\revhandover{The scaling study detects no sustained outage with OrbitGraph
-during coverage-preserving handovers, while OSPF outages reach approximately
-15\,s. In two follow-up trials that enforced the modeled contact expiry,
-OrbitGraph completed installation before the deadline. The probes recorded
-isolated packet losses, and packet traces revealed transient forwarding loops.}
+\revaudit{At coverage-preserving handovers, OrbitGraph had no sustained outage
+detected in 44 of 50 repetitions. The remaining six had worst detected
+outages of at most 0.42\,s. All 50 OSPF repetitions had outages, with a median worst
+outage of 13.76\,s. OrbitGraph completed installation before the modeled
+deadline in two separate contact-expiry trials.}
 OrbitGraph pushes 524 kernel routes at the largest constellation versus 10\,504
 at full initialization, and Dijkstra recomputation remains in the millisecond range.
 When the constellation is too sparse to keep a ground station in view, a coverage
