@@ -30,77 +30,53 @@ classification depends only on orbital geometry, not on the routing protocol.
 \begin{figure}[!h]
   \centering
   \includegraphics[width=\linewidth]{figures/handover_coverage_preserving.png}
-  \caption{Data-plane outage at coverage-preserving GSL handovers, where a
-    replacement satellite is in view. \revaudit{Each dot is a repetition's
-    longest detected outage in this class. OSPF (red) has nine observations
-    at 27 nodes. All other groups have ten.} OrbitGraph is blue.
-    \revhandover{The probe detects no sustained outage for OrbitGraph, while
-    OSPF reconverges for several seconds.}
-    Violin is the estimated density, the box marks median and interquartile
-    range.}
+  \caption{\revaudit{Data-plane outage at coverage-preserving GSL handovers.
+    Each dot is the longest outage in one repetition, with ten repetitions
+    per grid and mode. Red denotes OSPF and blue denotes OrbitGraph. Violins
+    estimate density and boxes show the median and interquartile range.}}
   \label{fig:outage-preserving}
 \end{figure}
 
-Figure~\ref{fig:outage-preserving} is the central result of this work.
-On coverage-preserving handovers, OSPF data-plane outage ranges from
-${\sim}0.4$\,s on the $9{\times}9$ grid (83 nodes) to ${\sim}15$\,s on the
-$7{\times}7$ and $10{\times}10$ grids (51 and 102 nodes), with intermediate
-values of ${\sim}4.5$\,s and ${\sim}5.7$\,s on the $5{\times}5$ and $6{\times}6$
-grids.
-The severity does not grow monotonically with constellation size; it depends on
-how far the replacement path lies from the torn-down contact and therefore how
-much forwarding state OSPF must rebuild.
-Each black hole spans the interval between GSL teardown and BIRD/OSPF
-reconvergence: traffic follows stale or missing next-hops until link-state
-flooding completes~\cite{sidhu:ospf:1993}.
+\revaudit{Across the five grids in Figure~\ref{fig:outage-preserving},
+OrbitGraph had no sustained outage detected at nominal 10\,Hz in 44 of
+50 repetitions. The other six had worst detected outages of at most
+0.418\,s. OSPF had a detected outage in all 50 repetitions, with worst
+outages of 5.83--33.56\,s and a median of 13.76\,s. The outgoing link stays
+available during proactive installation in this sweep.
+Section~\ref{sec:expiry-results} tests that timing assumption independently.}
 
 \begin{figure}[!h]
   \centering
   \includegraphics[width=0.7\linewidth]{figures/handover_coverage_gap.png}
-  \caption{Data-plane outage at coverage-gap events, where a ground station has
-    no satellite in view, reported as the worst outage per run over ten
-    repetitions, OSPF (red) against OrbitGraph (blue).
-    \revaudit{The historical measurements include possible Docker gateway
-    forwarding during the gap.}
-    Violin is the estimated density, the box marks median and interquartile
-    range, and each dot is one repetition.}
+  \caption{\revaudit{Data-plane outage at 66-node coverage-gap events.
+    Each dot is the longest outage in one of ten repetitions per mode.
+    Red denotes OSPF and blue denotes OrbitGraph. Violins estimate density
+    and boxes show the median and interquartile range.}}
   \label{fig:outage-gap}
 \end{figure}
 
-\revhandover{The scaling-study probe records no sustained interruption for
-OrbitGraph across the fifty coverage-preserving observations. The emulator
-retains the outgoing link until installation returns in those runs.
-Section~\ref{sec:expiry-results} tests the timing assumption independently.
-At the 66-node coverage gap, the station has no replacement contact.
-The follow-up identified a Docker gateway path that can produce apparent
-recovery despite the gap.}
-\revaudit{In one guarded pilot per routing mode, we verified link teardown
-and blocked Docker gateway fallback to both ground stations. In the two-second
-window beginning 10\,s after teardown, the nominal 50\,Hz probe received no
-replies from 91 observed sequences for OSPF and 80 for OrbitGraph. Both pilots
-completed after replacement links attached.}
+\revaudit{Both modes had sustained outages in every 66-node coverage-gap
+repetition in Figure~\ref{fig:outage-gap}.
+The median worst outage was 155.08\,s for OSPF and 105.55\,s for
+OrbitGraph. These elapsed outages include loss of satellite coverage and
+subsequent routing recovery. In matched guard checks, the nominal 50\,Hz probe
+received zero replies among 91 observed sequences for OSPF and 80 for
+OrbitGraph in the two-second window beginning 10\,s after teardown.}
 
 \begin{figure}[!h]
   \centering
   \includegraphics[width=\linewidth]{figures/outage_ecdf.png}
-  \caption{Empirical cumulative distribution of coverage-preserving handover
-    outage, pooling the worst such handover per repetition across all
-    constellation sizes.
-    A curve reaching the top-left corner is better: it means most repetitions
-    finished the handover with little or no outage.
-    \revhandover{OrbitGraph (blue) rises vertically at the no-detection value
-    of 0\,s.}
-    OSPF (red) spreads across seconds, with a tail extending to ${\sim}15$\,s.}
+  \caption{\revaudit{Empirical cumulative distribution of the longest
+    detected coverage-preserving outage per repetition, with 50 repetitions
+    per mode. Blue denotes OrbitGraph and red denotes OSPF. A value of
+    zero indicates that the 10\,Hz probe detected no sustained outage.}}
   \label{fig:outage-ecdf}
 \end{figure}
 
-\revaudit{Figure~\ref{fig:outage-ecdf} pools 49 OSPF and 50 OrbitGraph
-coverage-preserving observations. The 27-node OSPF run for seed 1003 has
-initialization and failure-recovery records but lacks the tick-53 handover
-snapshot and associated phase pings, so it contributes no handover sample.}
-The two curves separate completely: OrbitGraph reaches unit probability at 0\,s,
-whereas OSPF spreads across the full range, with distinct clusters near
-${\sim}5$\,s and ${\sim}15$\,s that reflect the different handover geometries.
+\revaudit{The corrected sweep contributes 50 observations per mode to
+Figure~\ref{fig:outage-ecdf}. The submitted distribution included 49 OSPF
+observations because the 27-node run with seed 1003 lacked the tick-53
+handover snapshot and associated phase pings.}
 
 \subsection{\revhandover{Handover with independent contact expiry}}
 \label{sec:expiry-results}
@@ -183,34 +159,31 @@ Continuous probes provide timing evidence for installation and shutdown.}
 \begin{figure}[!h]
   \centering
   \includegraphics[width=0.9\linewidth]{figures/loss_by_phase.png}
-  \caption{End-to-end ground-station packet loss by handover-relative phase,
-    OSPF (red) against OrbitGraph (blue).
-    Each panel is one phase, with OSPF and OrbitGraph violins side by side at
-    every constellation size and one dot per repetition (violin density, box
-    median and interquartile range).
-    \revhandover{The original scheduled OrbitGraph samples cluster at zero
-    measured loss. OSPF observations during reconvergence cluster at
-    either 0\% or 100\%.}}
+  \caption{\revaudit{End-to-end packet loss across four scheduled probe phases.
+    Distributions use attempts with a packet denominator. Crosses above the
+    loss axis give the number of attempts that found no route. Red denotes
+    OSPF and blue denotes OrbitGraph. Dots and boxes show the repetitions,
+    median, and interquartile range.}}
   \label{fig:loss-by-phase}
 \end{figure}
 
-Figure~\ref{fig:loss-by-phase} resolves packet loss by phase.
-\revaudit{Each recorded OrbitGraph handover or post-handover phase sent four
-packets per run. The recovered logs show 240 replies from 240 transmissions
-in each phase across 60 runs. The run archive records the requested link loss
-and the ping outcomes but contains no live traffic-control readback. The
-original phase plot encodes local probe failures without packet summaries
-as 100\%, so those observations indicate unavailable reachability rather
-than a measured loss fraction.}
-OSPF loss is phase-dependent and, more importantly, bimodal across repetitions:
-the distribution view shows that a handover either forwards cleanly (0\%) or is
-fully black-holed (100\%), with few intermediate outcomes.
+\revaudit{At handover and two logical ticks later, OrbitGraph received
+193/200 and 194/200 replies, respectively, among attempts that sent packets.
+Ten attempts in each phase found no route, all on the 66-node gap grid.
+For OSPF, 15 handover attempts sent 60 packets and received no replies.
+The other 45 handover attempts and all 60 post-handover attempts found no
+route. The post-initialization probe received 224/240 replies for OSPF
+and 219/240 for OrbitGraph. At steady state, both modes received 228/240 replies.
+The submitted OrbitGraph logs recorded 240/240 replies in each of the two
+handover-relative phases. The corrected sweep explicitly reapplies link loss
+during delay updates and verifies the ground-link configuration at events.}
 
-On $6{\times}6$ the handover phase splits between these extremes, so the 50\%
-mean corresponds to no single repetition; on $7{\times}7$ the handover and
-post-handover phases sit at 100\% loss until OSPF settles.
-After convergence, OSPF recovers to 0\% loss, as both modes forward correctly
-once the distributed database catches up.
+\revaudit{In the two seconds after entry into each of the 110 coverage-preserving
+events per mode, OrbitGraph had bursts of at least three consecutive misses
+in 3 windows at nominal 10\,Hz and 10 at nominal 50\,Hz. The corresponding
+OSPF counts were 110 at each cadence. This event-entry check uses a fixed
+wall-clock window. The outage distributions instead use the 10\,Hz probe
+aligned to the routing snapshots.}
 
 \begin{figure}[!h]
   \centering
@@ -223,34 +196,25 @@ once the distributed database catches up.
   \label{fig:rtt-by-phase}
 \end{figure}
 
-Figure~\ref{fig:rtt-by-phase} resolves latency by phase.
-When OrbitGraph keeps the path up, handover-phase RTT reflects the new shortest
-path immediately (e.g., ${\sim}380$\,ms on $7{\times}7$ where the post-handover
-route is longer), whereas OSPF either reports no RTT under 100\% loss or
-misleadingly low values on paths about to break.
-At steady state both modes converge to similar latency (e.g., ${\sim}236$\,ms on
-$10{\times}10$), confirming that OrbitGraph changes when the new path becomes
-usable, not which shortest path is chosen.
-Together, these figures show that SDN's advantage is not raw steady-state
-performance but continuity through predictable topology mutations, the defining
-challenge of LEO graph dynamics~\cite{kassing2020exploring,handley:ground-relays:2019}.
+\revaudit{Round-trip times are available for attempts with replies
+(Figure~\ref{fig:rtt-by-phase}). At steady state on 102 nodes, the mean
+per-run round-trip time was 242.0\,ms for OSPF and 241.6\,ms for OrbitGraph.
+The 102-node steady-state comparison includes ten repetitions per mode.}
 
 \subsection{Control-plane cost and incremental install}
 \label{sec:analysis-control}
 
 Figure~\ref{fig:control-handover} separates control-plane algorithm from
 dataplane programming.
-\revscaling{Across the original grids, graph recomputation takes
-0.9--12.7\,ms and installation takes approximately 3.5--14.6\,s at the
-first handover.}
+\revaudit{At the first topology event, OrbitGraph recomputation took
+0.76--10.53\,ms and installation took 3.23--14.00\,s across the corrected sweep.}
 
 \begin{figure}[!h]
   \centering
   \includegraphics[width=\linewidth]{figures/control_handover.png}
-  \caption{Control-plane time at the first handover (log scale).
-    OSPF bars show BIRD route-dump collection (${\sim}200$–$230$\,ms).
-    OrbitGraph splits algorithmic graph computation (Dijkstra, ${\sim}1$–$12$\,ms)
-    from kernel route install (${\sim}3.5$–$14.6$\,s at handover on large grids).}
+  \caption{\revaudit{Control-plane time at the first topology event on a
+    logarithmic scale. OSPF bars show BIRD route-dump collection. OrbitGraph
+    bars separate graph computation and kernel route installation.}}
   \label{fig:control-handover}
 \end{figure}
 
@@ -304,15 +268,10 @@ reshape forwarding before a scheduled handover.
 \subsection{Resilience under satellite failure}
 \label{sec:analysis-damage}
 
-Figure~\ref{fig:outage-damage} presents a contrasting result, the
-regime where OrbitGraph is not the better option in our current implementation.
-At $t{=}5$ we disable 30\% of satellites, and both modes must recompute around a
-substantially changed $G_t$.
-OrbitGraph reacts with a full incremental reinstall that blocks the synchronous
-emulation loop while thousands of routes are pushed.
-Median data-plane outage for SDN exceeds OSPF on several grids (e.g.,
-${\sim}18$\,s vs.\ ${\sim}0$\,s on 102 nodes, where OSPF's redundant paths absorb
-the failure locally).
+\revaudit{At $t{=}5$, the experiment disables 30\% of satellites before
+routing can respond (Figure~\ref{fig:outage-damage}). On the 102-node grid,
+the median detected outage after damage was 15.88\,s for OrbitGraph and
+zero for OSPF. The longest outages were 54.60\,s and 19.40\,s, respectively.}
 
 \begin{figure}[!h]
   \centering
@@ -321,33 +280,19 @@ the failure locally).
     OSPF (red) against OrbitGraph (blue).
     Each cell shows the per-repetition distribution (violin density, box median
     and interquartile range, one dot per run).
-    The panels use independent vertical scales, as recovery outages are far
-    smaller than damage outages.
-    OrbitGraph does not outperform OSPF on these events: the SDN distribution
-    sits higher and wider in both panels because centralized re-install extends
-    the loss burst relative to distributed local reconvergence.}
+    \revaudit{The damage and recovery panels use independent vertical scales.}}
   \label{fig:outage-damage}
 \end{figure}
 
-Three factors explain this gap.
-Unlike GSL handover, damage is a reactive event: links fail before the
-controller runs, so there is no make-before-break window at the topology level.
-Removing 30\% of satellites shifts many next-hops; the install set approaches
-a bulk update (${\sim}4{,}700$ routes touched at 102 nodes) rather than the
-hundreds seen at handover.
-The same container southbound that Figure~\ref{fig:control-handover} shows at
-handover applies here without the compensating benefit of proactive link overlap.
+Damage triggers a reactive bulk update after links fail. The controller uses
+the same container-based route installation mechanism as in a scheduled
+handover. The failure removes the opportunity to install the replacement
+routes while the outgoing path remains available.
 
-The right panel shows recovery at $t{=}10$ on an independent, smaller scale.
-OSPF returns to near-zero outage at every size, whereas OrbitGraph again pays a
-re-install cost, with sustained outage in a subset of repetitions at the larger
-grids and individual runs reaching ${\sim}19$\,s and ${\sim}29$\,s at 83 and 102
-nodes.
-The asymmetry matches damage: local reconvergence handles failure and repair
-cheaply, while centralized bulk re-install does not.
-For unplanned failures, distributed protocols that converge locally, or SDN
-with a faster southbound and pipelined delta streaming, remain competitive
-with centralized graph recomputation~\cite{gregory:satellite-routing:2022}.
+\revaudit{After restoration at $t{=}10$, individual outages still reached
+23.45\,s for OrbitGraph and 10.63\,s for OSPF on 102 nodes. Distributed
+convergence and pipelined controller updates are relevant alternatives for
+unplanned failures~\cite{gregory:satellite-routing:2022}.}
 
 This boundary clarifies OrbitGraph's effective range: scheduled,
 orbit-predictable topology changes (GSL handovers, planned ISL reconfiguration)
@@ -365,10 +310,9 @@ the current install path can lag OSPF.}
 In graph-centric terms, OrbitGraph treats each snapshot $G_t$ as a first-class
 object: recomputation is cheap, deltas are small at handover, and update
 timing relative to link lifetime is the lever that SDN alone can pull.
-Distributed OSPF remains a robust default for unplanned churn and for networks
-without a trusted global view; OrbitGraph shows that when the LEO network is
-a dynamic graph with known handover schedules, centralized shortest-path control
-\revhandover{can use contact overlap to prepare the replacement path.}
+\revaudit{OSPF distributes area topology and responds to unplanned changes.
+OrbitGraph uses the modeled contact schedule to prepare replacement paths
+while the outgoing link remains available.}
 
 \begin{table}[!h]
   \centering
@@ -379,11 +323,11 @@ a dynamic graph with known handover schedules, centralized shortest-path control
     \hline
     Scenario & OSPF & OrbitGraph & Comment \\
     \hline
-    Coverage-preserving handover & 0.4--15\,s & \revhandover{Undetected} & \revhandover{Sustained outage} \\
-    Coverage-gap pilot       & \revaudit{0/91 replies} & \revaudit{0/80 replies} & \revaudit{Guarded window} \\
-    \revhandover{Phase loss} & Up to 100\% & \revhandover{0\% sampled} & Fig.~\ref{fig:loss-by-phase} \\
+    Coverage-preserving handover & \revaudit{5.83--33.56\,s} & \revaudit{0--0.418\,s} & \revaudit{Worst per run} \\
+    Coverage-gap event & \revaudit{155.08\,s} & \revaudit{105.55\,s} & \revaudit{Median worst outage} \\
+    \revaudit{Steady-phase replies} & \revaudit{228/240} & \revaudit{228/240} & Fig.~\ref{fig:loss-by-phase} \\
     Steady-state RTT         & Similar & Similar & Same LeastDelay paths \\
-    Dijkstra compute         & n/a & 1–13\,ms & Scales mildly \\
+    Dijkstra compute         & n/a & \revaudit{0.76--10.53\,ms} & Scales mildly \\
     Route push at handover   & n/a & ${\sim}10^2$–$10^3$ routes & vs.\ ${\sim}10^4$ init \\
     Satellite damage outage  & Lower & Higher & No proactive window \\
     Route-dump / observe     & ${\sim}200$\,ms & n/a & Not reconvergence \\
