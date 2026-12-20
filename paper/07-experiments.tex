@@ -54,11 +54,13 @@ reachability.
 At $t{=}5$, thirty percent of satellites are chosen pseudorandomly (seeded per
 repetition); all interfaces on those nodes receive 100\% loss via traffic
 control, modeling satellite failure.
-\revhandover{At $t{=}10$, the recovery script requests the configured 1\%
-loss rate on the affected interfaces. In the follow-up runs, delay-only
-traffic-control updates cleared the loss setting on existing links, while
-newly created ground links retained their configured 1\% loss. These checks
-establish the active settings in the follow-up environment.}
+\revaudit{At $t{=}10$, recovery restores the configured 1\% per-link loss.
+The corrected sweep reapplies loss and rate when refreshing link delay,
+and checks the outgoing and incoming ground-link settings at topology events.
+Synchronous teardown verifies that outgoing interfaces are down or absent.
+Management interfaces are disabled, and unreachable routes for the ground
+station address ranges block default-gateway fallback while allowing more
+specific satellite routes.}
 The first scheduled GSL handover adds a new ground--satellite link and removes
 an old one at a geometry-dependent tick (e.g., $t{=}53$ on $5{\times}5$,
 $t{=}23$ on $6{\times}6$).
@@ -80,9 +82,12 @@ therefore denotes no detected sustained interruption.}
 This metric is symmetric for OSPF and OrbitGraph and captures multi-second OSPF
 black holes that tick-scheduled pings would miss when route install blocks the
 emulation loop.
-We additionally report ping loss (\%) and mean RTT (ms) per phase (post-init,
-handover, post-handover, steady) for the ground-station pair, and qualitative
-path checks via traceroute where applicable.
+\revaudit{We report loss and round-trip time by phase (post-init, handover,
+post-handover, and steady) using four-packet ping attempts. Attempts that
+fail locally because no route exists are counted separately from transmitted
+packets. A supplemental nominal 50\,Hz probe measures consecutive losses.
+For the cadence comparison we count bursts of at least three consecutive
+misses within two wall-clock seconds of entry into each topology event.}
 
 For OrbitGraph we record graph computation time, kernel route install time,
 nodes touched, and route counts (installed, deleted, failed) per snapshot
@@ -154,9 +159,8 @@ relative to the first topology event. Cross-size trends use $N = O \cdot S + 2$.
 
 \subsection{Execution environment}
 
-Experiments ran on a single Apple M2 Pro workstation (10 CPU cores, 32\,GiB
-RAM) under macOS~14.6 with OrbStack providing the Linux container runtime
-(Docker API 29.x, 19.6\,GiB allocated to the VM).
+\revaudit{The corrected sweep ran on a single Apple silicon workstation
+using OrbStack as the Linux container runtime.}
 StarryNet local mode executes container and traffic-control commands on the
 host without remote SSH.
 Python~3.11 drives batch orchestration; each repetition tears down container
