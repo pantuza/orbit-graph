@@ -100,18 +100,25 @@ where $\mathrm{nh}_t(s,d)$ is the second node on the reconstructed path
 from $s$ to $d$ (the first hop after~$s$).
 We compute $\mathrm{FIB}_t$ for all $s \in V$, an all-pairs next-hop table
 with $O(|V| \cdot (|E_t| + |V| \log |V|))$ work per snapshot.
-In practice $|V| \le 102$ in our study and graph computation remains in
-the single-digit millisecond range (Section~\ref{sec:experiments}), so the
-control-plane bottleneck is dataplane install, not graph search.
+\revaudit{At the first topology event in the corrected sweep, computation
+took 0.76--10.53\,ms across grids of 27--102 nodes. Kernel route installation
+took 3.23--14.00\,s (Section~\ref{sec:analysis-control}).}
 
 Edge weights follow the LeastDelay policy configured in StarryNet: routing
 minimizes propagation delay on the instantaneous graph, consistent with
 latency-sensitive mega-constellation designs analyzed
 elsewhere~\cite{handley:ground-relays:2019,lai2020starperf}.
+\revaudit{Propagation-only weights do not account for queueing, residual
+bandwidth, or link utilization. Under load, these factors can favor a path
+with higher propagation delay. The measured paths and outage durations apply
+to the evaluated weights and traffic. Proactive update ordering applies to
+the forwarding entries computed under a chosen weight policy.}
 
-\subsection{Incremental FIB updates}
+\subsection{Incremental FIB installation}
 \label{sec:incremental}
 
+\revaudit{OrbitGraph recomputes shortest paths from scratch for each routing
+snapshot. Incrementality applies to the installed forwarding entries.}
 A naive SDN controller would reinstall the full $\mathrm{FIB}_t$ on every
 snapshot.
 At $N{=}102$ nodes this implies thousands of kernel routes per event and
