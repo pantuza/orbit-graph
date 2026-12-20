@@ -24,23 +24,22 @@ when updates land relative to link lifetime.
 That separation is efficient in two senses. Algorithmically, recomputation stays
 in the millisecond range even at 102 nodes. Operationally, only changed
 next-hops are programmed, ${\sim}10^2$–$10^3$ routes at handover versus
-${\sim}10^4$ at initialization, avoiding the cost of re-flooding a full
-link-state database to every router on every orbital tick.
+${\sim}10^4$ at initialization. \revaudit{The controller recomputes shortest
+paths for each routing snapshot and installs only the changed entries.}
 
 The decisive advantage, however, is not raw compute speed but control
 over update ordering.
 OrbitGraph's proactive handover installs the post-contact FIB while both old and
 new ground--satellite links coexist, make-before-break at the topology level.
-Distributed OSPF cannot match that behavior without protocol extensions,
-because no single router observes the full mutation schedule in advance.
-\revhandover{The scaling study detects no sustained outage for OrbitGraph
-during coverage-preserving handovers, while measured OSPF outages reach
-approximately 15\,s. In two follow-up swaps with independently enforced
-modeled contact expiry, installation completed before both deadlines.
-The probes recorded isolated losses, and packet traces exposed transient
-forwarding loops. A guarded coverage-gap control stayed disconnected through
-the end of capture. The demonstrated benefit is conditional on sufficient
-contact overlap for the update under the emulated conditions.}
+\revaudit{The conventional OSPF baseline maintains an area-wide topology
+database and reacts to changes as link-state advertisements arrive.}
+\revaudit{The corrected sweep detected no sustained outage in 44 of 50
+OrbitGraph repetitions with coverage-preserving handovers. The six remaining
+worst outages were at most 0.42\,s, while OSPF's worst outages ranged from
+5.83 to 33.56\,s. Both modes had outages in all coverage-gap repetitions.
+Installation finished before modeled contact expiry in two separate OrbitGraph
+trials. Transient forwarding loops observed in packet traces underscore the
+importance of sufficient contact overlap and installation timing.}
 
 \revhandover{Under unplanned bulk failures, centralized container-based updates
 can lag OSPF. The handover results support scheduling forwarding updates
