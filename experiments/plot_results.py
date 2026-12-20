@@ -808,6 +808,7 @@ def _plot_phase_violin(
     stem: str,
     ylim: Optional[Tuple[float, float]] = None,
     ncols: Optional[int] = None,
+    show_unreachable: bool = False,
 ) -> Optional[List[str]]:
     """Per-phase distribution (violin+box+strip) of a ping metric vs size.
 
@@ -841,6 +842,7 @@ def _plot_phase_violin(
     flat = [ax for row in axes for ax in row]
     offset = 0.2
     any_data = False
+    has_unreachable = show_unreachable and any(r.get("probe_status") == "unreachable" for r in raw_rows)
     for ax, phase in zip(flat, phases):
         for i, n in enumerate(nodes):
             ospf = _phase_values(raw_rows, value_key, n, "ospf", phase)
@@ -857,6 +859,13 @@ def _plot_phase_violin(
                     ax, i + offset, sdn, MODE_COLORS["sdn"],
                     width=0.34, seed=n + 1,
                 )
+            if has_unreachable:
+                for mode, position in (("ospf", i - offset), ("sdn", i + offset)):
+                    count = sum(r.get("probe_status") == "unreachable" and _int(r.get("nodes")) == n
+                                and r.get("mode") == mode and r.get("phase") == phase for r in raw_rows)
+                    if count:
+                        ax.scatter(position, 119, marker="x", color=MODE_COLORS[mode], s=18)
+                        ax.text(position, 125, str(count), ha="center", fontsize=7)
         ax.set_title(PHASE_TITLES.get(phase, phase.replace("_", " ").title()))
         ax.set_xticks(range(len(nodes)))
         ax.set_xticklabels([str(n) for n in nodes])
@@ -872,7 +881,12 @@ def _plot_phase_violin(
 
     for row in axes:
         row[0].set_ylabel(ylabel)
-    if ylim is not None:
+    if has_unreachable:
+        for ax in flat[:len(phases)]:
+            ax.axhline(108, color="0.7", lw=0.6)
+        axes[0][0].set_ylim(-5, 135)
+        axes[0][0].set_yticks([0, 25, 50, 75, 100])
+    elif ylim is not None:
         axes[0][0].set_ylim(*ylim)
     handles = [
         plt.Line2D([0], [0], marker="o", linestyle="none",
@@ -880,6 +894,9 @@ def _plot_phase_violin(
         plt.Line2D([0], [0], marker="o", linestyle="none",
                    color=MODE_COLORS["sdn"], label="SDN"),
     ]
+    if has_unreachable:
+        handles.append(plt.Line2D([0], [0], marker="x", linestyle="none",
+                                  color="0.3", label="Unreachable (count)"))
     flat[len(phases) - 1].legend(handles=handles, loc="best")
     fig.suptitle(title, y=1.02)
     fig.supxlabel("Constellation size (nodes)")
@@ -1009,6 +1026,7 @@ def plot_loss_by_phase(
             stem="loss_by_phase",
             ylim=(-5, 105),
             ncols=2,
+            show_unreachable=True,
         )
     return _plot_by_phase(
         rows, out_dir, dpi,
