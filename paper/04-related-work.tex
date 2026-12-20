@@ -3,6 +3,9 @@
 \section{Related Work}
 \label{sec:related}
 
+\revaudit{Recent work surveys how inter-satellite link technology, topology
+design, link scheduling, and routing shape packet delivery in LEO
+constellations~\cite{ji:isl-survey:2026}.}
 Prior LEO routing work spans snapshot and centralized schemes, distributed
 protocols, satellite SDN management, evaluation platforms, and broader
 networking literature, which we contrast with OrbitGraph's graph-centric,
@@ -44,6 +47,14 @@ computes routing tables from predicted orbital motion and invokes on-demand
 routing for irregular changes, including failures and recovery~\cite{pam:opspf:2019}.
 OrbitGraph uses a centralized controller to install changed Linux forwarding
 entries ahead of a scheduled ground-link expiry.}
+
+\revaudit{Energy-aware schemes address additional path-selection objectives.
+MPAEE distributes traffic across multiple paths using criteria that include
+energy consumption and delay~\cite{xu:mpaee:2025}. The sparrow-search scheme
+adapts route selection to residual satellite energy and other objectives
+using dynamic weights~\cite{xu:sparrow:2025}. OrbitGraph's propagation-delay
+objective isolates the effect of when forwarding entries are installed under
+a shared routing criterion.}
 
 Our OSPF baseline, BIRD on StarryNet~\cite{lai2023starrynet}, represents the
 reactive link-state approach from early protocol studies~\cite{sidhu:ospf:1993}
