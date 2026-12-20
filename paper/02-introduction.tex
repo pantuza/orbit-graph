@@ -6,8 +6,8 @@
 Low Earth orbit (LEO) mega-constellations have become a mainstream component of
 the global Internet: hundreds to thousands of satellites at a few hundred
 kilometers of altitude now deliver low-latency broadband to regions that
-terrestrial infrastructure cannot economically reach~\cite{smallsats2020,
-handley:ground-relays:2019}.
+terrestrial infrastructure cannot economically reach~\revaudit{\cite{mohan2024starlink,
+handley:ground-relays:2019}}.
 Their low altitude yields round-trip times competitive with, and sometimes
 better than, long-haul fiber, which has driven intense study of constellation
 design and performance at scale~\cite{kassing2020exploring,lai2020starperf}.
@@ -26,9 +26,9 @@ A ground station must therefore hand its uplink from a setting satellite to a
 rising one at recurring, predictable instants, a GSL \emph{handover}.
 Distributed link-state routing such as open shortest path first
 (OSPF)~\cite{sidhu:ospf:1993}, the de facto baseline in container-based LEO
-emulators~\cite{lai2023starrynet}, learns each mutation reactively through
-hello timeouts and link-state flooding, and reconverges only \emph{after} the
-link change has completed.
+emulators~\cite{lai2023starrynet}, \revaudit{maintains an area-wide link-state
+database~\cite{moy:ospf:1998}. The conventional baseline learns changes from
+link-state advertisements after they occur.}
 During that interval, traffic is forwarded along stale or missing next-hops and
 is silently black-holed.
 This raises the central question of this paper: since handover times are known
@@ -52,11 +52,11 @@ Our contributions are fourfold: a graph-centric software-defined networking
 (SDN) control model that unifies initialization, delay refresh, link failure,
 and GSL handover as shortest-path computations over a sequence of snapshots
 $G_t$; an incremental, make-before-break FIB install that programs only changed
-next-hops, reducing handover updates by roughly two orders of magnitude relative
+next-hops, reducing handover updates by roughly twentyfold on the 102-node grid relative
 to a full-table push; a proactive handover mechanism that commits the new
 forwarding state while both contacts briefly coexist; and an empirical study
-\revhandover{showing no detected sustained outage on coverage-preserving GSL
-handovers where OSPF incurs multi-second black holes}, alongside millisecond-range shortest-path
+\revaudit{showing shorter detected outages at coverage-preserving GSL handovers
+with OrbitGraph}, alongside millisecond-range shortest-path
 recomputation, together with a characterization of the boundaries of the
 approach: a satellite coverage gap that severs the path for both protocols, and
 unplanned bulk failure where centralized install does not yet outperform
@@ -65,8 +65,8 @@ distributed reconvergence.
 OrbitGraph differs from prior LEO routing along a single axis: \emph{what}
 forwarding state to install and \emph{when} relative to link lifetime.
 Snapshot and offline schemes precompute per-state tables and load them on
-board~\cite{seong:topological-design:1995}; distributed protocols optimize hop
-count or convergence speed without a global view~\cite{gregory:satellite-routing:2022,
+board~\cite{seong:topological-design:1995}; distributed schemes optimize hop
+count or exploit orbital prediction~\cite{gregory:satellite-routing:2022,
 pam:opspf:2019}; and satellite SDN research has largely targeted controller
 \emph{placement} rather than route computation~\cite{papa:sdn-cpp:2018,
 guo:spda:2022}.
