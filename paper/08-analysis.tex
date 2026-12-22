@@ -3,7 +3,10 @@
 \section{Results and Analysis}
 \label{sec:analysis}
 
-We analyze the scaling study ($5{\times}5$–$10{\times}10$, ten repetitions per
+% Give each wide results plot room for its accompanying discussion.
+\setcounter{dbltopnumber}{1}
+
+We analyze the scaling study ($5{\times}5$--$10{\times}10$, ten repetitions per
 grid and mode) along four axes: data-plane availability at GSL handover,
 phase-resolved reachability and latency, control-plane cost, and behavior under
 satellite failure.
@@ -11,8 +14,26 @@ Unless noted, each repetition contributes its worst outage among events of a
 given class, so statistics reflect the decisive event of that class rather than
 an incidental precursor near it.
 
+\addvspace{1.5ex plus 0.5ex minus 0.2ex}
+\noindent\begin{minipage}{\columnwidth}
 \subsection{Data-plane availability at GSL handover}
 \label{sec:analysis-handover}
+
+\begingroup
+  \makeatletter
+  \def\@captype{figure}
+  \makeatother
+  \centering
+  \includegraphics[width=\linewidth]{figures/handover_coverage_preserving.pdf}
+  \caption{\revaudit{Data-plane outage at coverage-preserving GSL handovers.
+    Each dot is the longest outage in one repetition, with ten repetitions
+    per grid and mode. Red denotes OSPF and blue denotes OrbitGraph. Violins
+    estimate density and boxes show the median and interquartile range.}}
+  \label{fig:outage-preserving}
+  \par
+\endgroup
+\end{minipage}
+\par\medskip
 
 A continuous ICMP probe in the source ground-station container measures
 sustained loss bursts aligned to control-plane events
@@ -27,16 +48,6 @@ leaves a ground station with no satellite in view, physically severing the
 ground-to-ground path; there is no replacement link to install, so the
 classification depends only on orbital geometry, not on the routing protocol.
 
-\begin{figure}[!h]
-  \centering
-  \includegraphics[width=\linewidth]{figures/handover_coverage_preserving.png}
-  \caption{\revaudit{Data-plane outage at coverage-preserving GSL handovers.
-    Each dot is the longest outage in one repetition, with ten repetitions
-    per grid and mode. Red denotes OSPF and blue denotes OrbitGraph. Violins
-    estimate density and boxes show the median and interquartile range.}}
-  \label{fig:outage-preserving}
-\end{figure}
-
 \revaudit{Across the five grids in Figure~\ref{fig:outage-preserving},
 OrbitGraph had no sustained outage detected at nominal 10\,Hz in 44 of
 50 repetitions. The other six had worst detected outages of at most
@@ -44,16 +55,6 @@ OrbitGraph had no sustained outage detected at nominal 10\,Hz in 44 of
 outages of 5.83--33.56\,s and a median of 13.76\,s. The outgoing link stays
 available during proactive installation in this sweep.
 Section~\ref{sec:expiry-results} tests that timing assumption independently.}
-
-\begin{figure}[!h]
-  \centering
-  \includegraphics[width=0.7\linewidth]{figures/handover_coverage_gap.png}
-  \caption{\revaudit{Data-plane outage at 66-node coverage-gap events.
-    Each dot is the longest outage in one of ten repetitions per mode.
-    Red denotes OSPF and blue denotes OrbitGraph. Violins estimate density
-    and boxes show the median and interquartile range.}}
-  \label{fig:outage-gap}
-\end{figure}
 
 \revaudit{Both modes had sustained outages in every 66-node coverage-gap
 repetition in Figure~\ref{fig:outage-gap}.
@@ -63,20 +64,35 @@ subsequent routing recovery. In matched guard checks, the nominal 50\,Hz probe
 received zero replies among 91 observed sequences for OSPF and 80 for
 OrbitGraph in the two-second window beginning 10\,s after teardown.}
 
-\begin{figure}[!h]
+\addvspace{\intextsep}
+\noindent\begin{minipage}{\columnwidth}
+  \makeatletter
+  \def\@captype{figure}
+  \makeatother
   \centering
-  \includegraphics[width=\linewidth]{figures/outage_ecdf.png}
+  \includegraphics[width=0.7\linewidth]{figures/handover_coverage_gap.pdf}
+  \caption{\revaudit{Data-plane outage at 66-node coverage-gap events.
+    Each dot is the longest outage in one of ten repetitions per mode.
+    Red denotes OSPF and blue denotes OrbitGraph. Violins estimate density
+    and boxes show the median and interquartile range.}}
+  \label{fig:outage-gap}
+\end{minipage}
+\par\addvspace{\intextsep}
+
+\revaudit{The corrected sweep contributes 50 observations per mode to
+Figure~\ref{fig:outage-ecdf}. The submitted distribution included 49 OSPF
+observations because the 27-node run with seed 1003 lacked the tick-53
+handover snapshot and associated phase pings.}
+
+\begin{figure}[!tb]
+  \centering
+  \includegraphics[width=\linewidth]{figures/outage_ecdf.pdf}
   \caption{\revaudit{Empirical cumulative distribution of the longest
     detected coverage-preserving outage per repetition, with 50 repetitions
     per mode. Blue denotes OrbitGraph and red denotes OSPF. A value of
     zero indicates that the 10\,Hz probe detected no sustained outage.}}
   \label{fig:outage-ecdf}
 \end{figure}
-
-\revaudit{The corrected sweep contributes 50 observations per mode to
-Figure~\ref{fig:outage-ecdf}. The submitted distribution included 49 OSPF
-observations because the 27-node run with seed 1003 lacked the tick-53
-handover snapshot and associated phase pings.}
 
 \subsection{\revhandover{Handover with independent contact expiry}}
 \label{sec:expiry-results}
@@ -116,20 +132,6 @@ path and smaller address set limit timing comparisons with StarryNet.}
 \subsection{\revablation{Effects of update timing and incremental installation}}
 \label{sec:ablation}
 
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/priority2_ablation.pdf}
-  \caption{\revablation{Matched routing ablation at 27 and 102 nodes.
-  Each pair of markers represents two matched seeds. Circles indicate
-  proactive incremental installation, squares indicate reactive incremental
-  installation, and triangles indicate proactive full installation.
-  Panel (a) shows the longest sustained miss span in the expiry window
-  at 50\,Hz. Its vertical scale is linear up to 0.05\,s and logarithmic above.
-  Zero denotes no detected sustained burst in that window. Panel (b)
-  reports measured route installation time on a linear scale.}}
-  \label{fig:ablation}
-\end{figure*}
-
 \revablation{With identical incremental route-write counts at each size,
 the reactive variant produced sustained miss spans of 0.09--0.16\,s at 27
 nodes and 12.12--12.74\,s at 102 nodes around expiry
@@ -145,8 +147,29 @@ At 102 nodes, installation fell from 24.04--24.67\,s to
 12.65--13.30\,s (Figure~\ref{fig:ablation}b), even though the graph and
 forwarding table were recomputed in both modes. Full installation produced
 0.66--1.20\,s sustained miss spans during the two 102-node updates while
-still finishing before expiry. The two tested seeds support the observed
-timing and installation effects under the modeled contact overlap.}
+still finishing before expiry. The two tested seeds show that meeting the
+deadline and avoiding interruption during installation are separate outcomes.
+The comparison holds centralized computation fixed. It isolates the effects
+of update timing and installation scope within OrbitGraph.}
+
+\addvspace{\intextsep}
+\noindent\begin{minipage}{\columnwidth}
+  \makeatletter
+  \def\@captype{figure}
+  \makeatother
+  \centering
+  \includegraphics[width=\linewidth]{figures/priority2_ablation.pdf}
+  \caption{\revablation{Matched routing ablation at 27 and 102 nodes.
+  Each pair of markers represents two matched seeds. Circles indicate
+  proactive incremental installation, squares indicate reactive incremental
+  installation, and triangles indicate proactive full installation.
+  Panel (a) shows the longest sustained miss span in the expiry window
+  at 50\,Hz. Its vertical scale is linear up to 0.05\,s and logarithmic above.
+  Zero denotes no detected sustained burst in that window. Panel (b)
+  reports measured route installation time on a linear scale.}}
+  \label{fig:ablation}
+\end{minipage}
+\par\addvspace{\intextsep}
 
 \subsection{Reachability and latency across handover phases}
 \label{sec:analysis-dataplane}
@@ -156,16 +179,16 @@ report probes scheduled for the handover tick, two logical ticks later, and
 near emulation end. The handover phase can begin after installation returns.
 Continuous probes provide timing evidence for installation and shutdown.}
 
-\begin{figure}[!h]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.9\linewidth]{figures/loss_by_phase.png}
+  \includegraphics[width=\linewidth]{figures/loss_by_phase.pdf}
   \caption{\revaudit{End-to-end packet loss across four scheduled probe phases.
     Distributions use attempts with a packet denominator. Crosses above the
     loss axis give the number of attempts that found no route. Red denotes
     OSPF and blue denotes OrbitGraph. Dots and boxes show the repetitions,
     median, and interquartile range.}}
   \label{fig:loss-by-phase}
-\end{figure}
+\end{figure*}
 
 \revaudit{At handover and two logical ticks later, OrbitGraph received
 193/200 and 194/200 replies, respectively, among attempts that sent packets.
@@ -175,7 +198,9 @@ The other 45 handover attempts and all 60 post-handover attempts found no
 route. The post-initialization probe received 224/240 replies for OSPF
 and 219/240 for OrbitGraph. At steady state, both modes received 228/240 replies.
 The submitted OrbitGraph logs recorded 240/240 replies in each of the two
-handover-relative phases. The corrected sweep explicitly reapplies link loss
+handover-relative phases. Those logs contain no live traffic-control
+readback for the corresponding probes, so the configured loss alone cannot
+establish what they experienced. The corrected sweep reapplies link loss
 during delay updates and verifies the ground-link configuration at events.}
 
 \revaudit{In the two seconds after entry into each of the 110 coverage-preserving
@@ -185,16 +210,16 @@ OSPF counts were 110 at each cadence. This event-entry check uses a fixed
 wall-clock window. The outage distributions instead use the 10\,Hz probe
 aligned to the routing snapshots.}
 
-\begin{figure}[!h]
+\begin{figure*}[!b]
   \centering
-  \includegraphics[width=\linewidth]{figures/rtt_by_phase.png}
+  \includegraphics[width=\linewidth]{figures/rtt_by_phase.pdf}
   \caption{End-to-end ground-station ping RTT by handover-relative phase,
     OSPF (red) against OrbitGraph (blue).
     Each panel is one phase, with OSPF and OrbitGraph violins side by side at
     every constellation size and one dot per repetition (violin density, box
     median and interquartile range).}
   \label{fig:rtt-by-phase}
-\end{figure}
+\end{figure*}
 
 \revaudit{Round-trip times are available for attempts with replies
 (Figure~\ref{fig:rtt-by-phase}). At steady state on 102 nodes, the mean
@@ -209,9 +234,9 @@ dataplane programming.
 \revaudit{At the first topology event, OrbitGraph recomputation took
 0.76--10.53\,ms and installation took 3.23--14.00\,s across the corrected sweep.}
 
-\begin{figure}[!h]
+\begin{figure}[!tb]
   \centering
-  \includegraphics[width=\linewidth]{figures/control_handover.png}
+  \includegraphics[width=\linewidth]{figures/control_handover.pdf}
   \caption{\revaudit{Control-plane time at the first topology event on a
     logarithmic scale. OSPF bars show BIRD route-dump collection. OrbitGraph
     bars separate graph computation and kernel route installation.}}
@@ -228,29 +253,70 @@ each wrote 739 routes and removed 594 across all 146 nodes. Both finished
 
 \revscaling{For an in-band delivery scenario, a controller at the ground
 station with an unchanged contact sends updates to agents over pre-swap
-paths and receives parallel acknowledgments. We add the longest modeled
-round trip and aggregate payload serialization to the measured local
-event-to-install time. With 64\,kb/s to 1\,Mb/s goodput and one to four times
-the serialized logical delta size, total modeled time was 15.12--17.51\,s
+paths and receives parallel acknowledgments. The pre-swap graph reached
+every node in both scenarios. We use the budget
+\begin{equation}
+  T_{\mathrm{budget}} = T_{\mathrm{local}} + 2d_{\max} + \frac{8B}{g},
+  \label{eq:delivery-budget}
+\end{equation}
+where $T_{\mathrm{local}}$ is the longest measured local event-to-install
+time for that size, $d_{\max}$ is the longest modeled one-way propagation
+time from the controller over pre-swap paths, $B$ is the aggregate payload
+in bytes, and $g$ is assumed aggregate goodput in bits per second. The
+serialization term represents a shared delivery budget even though agents
+can acknowledge in parallel. With 64\,kb/s to 1\,Mb/s goodput and one to four
+times the serialized logical delta size, total modeled time was 15.12--17.51\,s
 at 102 nodes and 20.18--23.66\,s at 146 nodes. These ranges fit the tested
 108 and 98\,s contact windows and exceed illustrative 15 and 20\,s budgets,
-respectively. Queueing, retries, and onboard agent timing remain unmeasured.}
+respectively. At 102 and 146 nodes, the longest modeled round trips were
+0.783 and 0.743\,s, and the base logical deltas were 4,859 and 7,074 bytes.
+These payloads reflect one address per destination in the delivery model.
+An onboard protocol would also carry framing, acknowledgments, and any
+additional address bindings. This sensitivity calculation adds delivery to
+the existing host runtime. Actual delivery and programming could overlap,
+and onboard execution, queueing, and retries could change the budget.}
 
 Figure~\ref{fig:routes-handover} explains why install remains tractable.
 Incremental deltas (Section~\ref{sec:incremental}) push only changed next-hops:
 ${\sim}109$ routes at the first handover on $5{\times}5$, rising to
 ${\sim}524$ on $10{\times}10$, roughly 20$\times$ fewer programming
 operations than the ${\sim}10{,}504$ routes required at initialization.
-\revscaling{In a separate synthetic wrapped-grid benchmark, constructing the
-all-pairs forwarding tables at 1,026 nodes took 1.29--1.30\,s across three
-repeats, after graph construction. The selected contact swap changed 1,081
-next hops among approximately 1.05 million logical entries. The larger
-benchmark measures route computation and state changes. Live route
-installation was tested through 146 nodes.}
+\revscaling{Table~\ref{tab:offline-scale} reports a separate benchmark on
+synthetic wrapped grids with two ground stations. We time construction of
+the all-pairs forwarding table after building the graph and count changes
+for one selected ground-link swap per size. At 1,026 nodes, 1,081 of
+1,051,650 logical entries changed, spanning 57 recipient nodes. The live
+146-node trials, by comparison, wrote routes across all 146 nodes. These
+counts show why installation depends on which paths a swap affects and
+how logical destinations expand into kernel prefixes. The wrapped-grid
+benchmark measures computation and logical deltas; the live trials measure
+kernel installation.}
 
-\begin{figure}[!h]
+\begin{table}[!tb]
   \centering
-  \includegraphics[width=\linewidth]{figures/routes_installed_handover.png}
+  \caption{\revscaling{Offline forwarding-table computation and logical
+    delta for one modeled swap per wrapped grid. Time is the range over
+    three repeats, after graph construction.}}
+  \label{tab:offline-scale}
+  \begin{tabular}{@{}rrrr@{}}
+    \hline
+    Nodes & FIB build (ms) & Changed next hops & Recipients \\
+    \hline
+    102   & 8.24--8.26       & 120   & 20 \\
+    258   & 59.14--59.45     & 283   & 27 \\
+    578   & 362.02--363.89   & 618   & 42 \\
+    1,026 & 1,286.90--1,299.33 & 1,081 & 57 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\addvspace{\intextsep}
+\noindent\begin{minipage}{\columnwidth}
+  \makeatletter
+  \def\@captype{figure}
+  \makeatother
+  \centering
+  \includegraphics[width=\linewidth]{figures/routes_installed_handover.pdf}
   \caption{Kernel routes pushed at the first proactive handover (SDN only).
     Each bar is the mean over ten repetitions; the overlaid dots are the
     individual runs, showing that the incremental install size is highly stable
@@ -258,7 +324,8 @@ installation was tested through 146 nodes.}
     Incremental install touches hundreds of entries, not the full FIB
     (${\sim}10{,}504$ routes at $10{\times}10$ initialization).}
   \label{fig:routes-handover}
-\end{figure}
+\end{minipage}
+\par\addvspace{\intextsep}
 
 On delay-only ticks where next-hops are unchanged, OrbitGraph skips the
 dataplane entirely (${\sim}1$\,ms compute, zero install).
@@ -268,21 +335,29 @@ reshape forwarding before a scheduled handover.
 \subsection{Resilience under satellite failure}
 \label{sec:analysis-damage}
 
+\noindent\begin{minipage}{\columnwidth}
 \revaudit{At $t{=}5$, the experiment disables 30\% of satellites before
 routing can respond (Figure~\ref{fig:outage-damage}). On the 102-node grid,
 the median detected outage after damage was 15.88\,s for OrbitGraph and
 zero for OSPF. The longest outages were 54.60\,s and 19.40\,s, respectively.}
 
-\begin{figure}[!h]
+\addvspace{\intextsep}
+\begingroup
+  \makeatletter
+  \def\@captype{figure}
+  \makeatother
   \centering
-  \includegraphics[width=\linewidth]{figures/outage_damage_recovery.png}
+  \includegraphics[width=\linewidth]{figures/outage_damage_recovery.pdf}
   \caption{Data-plane outage after link damage ($t{=}5$) and recovery ($t{=}10$),
     OSPF (red) against OrbitGraph (blue).
     Each cell shows the per-repetition distribution (violin density, box median
     and interquartile range, one dot per run).
     \revaudit{The damage and recovery panels use independent vertical scales.}}
   \label{fig:outage-damage}
-\end{figure}
+  \par
+\endgroup
+\end{minipage}
+\par\addvspace{\intextsep}
 
 Damage triggers a reactive bulk update after links fail. The controller uses
 the same container-based route installation mechanism as in a scheduled
@@ -301,22 +376,61 @@ the outgoing path is still available.}
 
 \subsection{Summary of trade-offs}
 
+\revaudit{Table~\ref{tab:paired-handover} checks whether the aggregate
+handover result is driven by one constellation size or by pooling repeated
+events. For each coverage-preserving grid, we pair repetitions by damage
+seed and subtract OrbitGraph's worst detected outage from OSPF's worst
+detected outage in that pair. Every paired difference was positive.
+Each difference compares two per-run maxima; the events producing those
+maxima can occur at different ticks. Grids with more swaps offer more
+opportunities to observe a long interruption, so the table supports
+comparisons between modes within a grid. It gives no fitted trend with
+constellation size.}
+
+\begin{table}[!tb]
+  \centering
+  \caption{\revaudit{Paired coverage-preserving results by grid. The outage
+    reduction is OSPF minus OrbitGraph, using the worst event in each
+    repetition for each mode. Ranges are across ten seed-matched pairs.
+    The event count is per repetition. Zeros denote repetitions without
+    a detected sustained outage.}}
+  \label{tab:paired-handover}
+  \begin{tabular}{@{}rrrc@{}}
+    \hline
+    Nodes & Events & OrbitGraph zeros & Reduction (s) \\
+    \hline
+    27  & 1 & 10/10 & 5.87--7.60 \\
+    38  & 1 & 10/10 & 5.83--7.39 \\
+    51  & 2 & 9/10  & 14.39--19.64 \\
+    83  & 2 & 9/10  & 11.85--20.15 \\
+    102 & 5 & 8/10  & 15.13--33.56 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\revaudit{The 66-node grid is excluded from that comparison because its
+events are coverage gaps. On that grid, elapsed outage includes both
+the period without a satellite path and the time to recover once a path
+returns. Its measured difference between modes is therefore a combined
+coverage-and-recovery outcome.}
+
 Table~\ref{tab:tradeoffs} consolidates the analysis.
 \revhandover{The observed availability benefit applies to scheduled contact
 migration with usable overlap. Its costs include seconds of control-plane
 installation and transient forwarding inconsistency. Under bulk failure
 the current install path can lag OSPF.}
 
-In graph-centric terms, OrbitGraph treats each snapshot $G_t$ as a first-class
-object: recomputation is cheap, deltas are small at handover, and update
-timing relative to link lifetime is the lever that SDN alone can pull.
-\revaudit{OSPF distributes area topology and responds to unplanned changes.
-OrbitGraph uses the modeled contact schedule to prepare replacement paths
-while the outgoing link remains available.}
+\revaudit{The comparable data-plane outcome is measured interruption.
+The control-plane rows describe different operations: centralized path
+computation and route writes for OrbitGraph, and collection of already
+computed routes for OSPF. RTT is conditional on receiving a reply, so
+similar RTT in steady state cannot explain differences in availability
+during the swap. The propagation-delay weights also leave queueing,
+cross traffic, and capacity changes outside the path-selection comparison.}
 
-\begin{table}[!h]
+\begin{table}[!tb]
   \centering
-  \caption{OrbitGraph vs.\ OSPF: where SDN wins, ties, and lags.}
+  \caption{Measured routing trade-offs for OrbitGraph and OSPF.}
   \label{tab:tradeoffs}
   \renewcommand{\arraystretch}{1.12}
   \begin{tabular}{@{}p{0.22\linewidth}p{0.15\linewidth}p{0.23\linewidth}p{0.24\linewidth}@{}}
@@ -328,7 +442,7 @@ while the outgoing link remains available.}
     \revaudit{Steady-phase replies} & \revaudit{228/240} & \revaudit{228/240} & Fig.~\ref{fig:loss-by-phase} \\
     Steady-state RTT         & Similar & Similar & Same LeastDelay paths \\
     Dijkstra compute         & n/a & \revaudit{0.76--10.53\,ms} & Scales mildly \\
-    Route push at handover   & n/a & ${\sim}10^2$–$10^3$ routes & vs.\ ${\sim}10^4$ init \\
+    Route push at handover   & n/a & ${\sim}10^2$--$10^3$ routes & vs.\ ${\sim}10^4$ init \\
     Satellite damage outage  & Lower & Higher & No proactive window \\
     Route-dump / observe     & ${\sim}200$\,ms & n/a & Not reconvergence \\
     \hline
