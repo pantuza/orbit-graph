@@ -3,13 +3,13 @@
 % Title: OrbitGraph: Graph-Centric Software Defined Routing for LEO Satellite Constellations
 
 \begin{abstract}
-Low Earth orbit constellations form \emph{dynamic graphs}: links and weights change
+Low Earth orbit (LEO) constellations form dynamic graphs: links and weights change
 as satellites move and ground-satellite contacts hand over.
-Distributed OSPF must reconverge after each topology change, which can interrupt
+Distributed Open Shortest Path First (OSPF) reconverges after topology changes, which can interrupt
 end-to-end forwarding for multiple seconds.
 We propose OrbitGraph, a graph-centric software-defined routing scheme that
 recomputes shortest paths centrally and pushes only changed kernel routes
-\emph{before} the old ground-satellite link is torn down.
+before the old ground-satellite link is torn down.
 Using container-based emulation with 25 to 100 satellites and two ground stations,
 we measure control-plane cost and data-plane availability with a continuous outage 
 probe aligned to routing events.
@@ -18,21 +18,23 @@ detected in 44 of 50 repetitions. The remaining six had worst detected
 outages of at most 0.42\,s. All 50 OSPF repetitions had outages, with a median worst
 outage of 13.76\,s. OrbitGraph completed installation before the modeled
 deadline in two separate contact-expiry trials.}
-OrbitGraph pushes 524 kernel routes at the largest constellation versus 10\,504
-at full initialization, and Dijkstra recomputation remains in the millisecond range.
+\revaudit{On the 102-node grid, OrbitGraph pushes 524 kernel routes at the first
+handover versus 10\,504 at initialization. A 146-node follow-up measures live
+installation, and an offline benchmark measures forwarding-table construction
+through 1,026 nodes.}
 When the constellation is too sparse to keep a ground station in view, a coverage
 gap severs the ground-to-ground path for both protocols, bounding where
 control-plane update ordering helps.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Dynamic graphs,
-LEO satellite networks,
-software-defined networking,
-topology handover,
-incremental routing,
-network emulation,
+Data-plane availability,
+dynamic graphs,
 graph-centric systems,
-data-plane availability,
-routing scalability
+incremental routing,
+LEO satellite networks,
+network emulation,
+routing scalability,
+software-defined networking,
+topology handover
 \end{IEEEkeywords}
