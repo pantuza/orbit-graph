@@ -1,77 +1,46 @@
-% Future work section for OrbitGraph paper.
-
-\section{Future Work}
+\section{\revaudit{Limitations and Future Work}}
 \label{sec:future}
 
-Our study demonstrates that graph-centric SDN can eliminate GSL handover black
-holes on emulated constellations up to 102 nodes, but several limitations
-suggest extensions in experimental methodology, scenario coverage, and
-production-scale deployment.
+\revaudit{The emulation uses two fixed ground stations, synthetic orbital
+grids, and ICMP probes. Experiments with measured contact traces, sustained
+transport flows, higher traffic load, and multiple administrative domains
+would test the sensitivity of the results to these choices. A matched
+comparison with predictive OPSPF~\cite{pam:opspf:2019} would extend the
+comparison beyond conventional OSPF. The OpenSN replay used a single swap
+and a local installer. It can test continuity across expiry with a second
+virtual-link implementation, while absolute timing remains sensitive to
+the installer, topology, and addressing scheme. A matched cross-emulator
+study would need the same route representation, control transport, and
+contact schedule to attribute a timing difference to the emulator.}
 
-The largest gap between OrbitGraph's algorithmic cost and its observed
-control-plane time is kernel route install: pushing routes through per-container
-remote execution dominates handover and damage events
-(Section~\ref{sec:analysis-control}).
-Replacing this harness with a production-style southbound, such as gRPC or
-NETCONF to on-board agents with compressed delta messages, would isolate the
-true cost of centralized programming from container overhead and likely improve
-damage recovery, where install latency currently outweighs global recomputation.
-Our synchronous StarryNet loop blocks during route install, inflating outage
-measurements for reactive events. Running the controller asynchronously and
-timing probes against control-plane timestamps would give a fairer comparison
-with distributed protocols, whose reconvergence also overlaps forwarding.
-The present campaign uses ICMP probes between two ground stations. Adding
-sustained TCP or QUIC flows, multipath traffic matrices, and application-level
-quality-of-service metrics would test whether \revhandover{the absence of a detected sustained interruption} translates
-into throughput and goodput gains under realistic load, not only reachability.
+\revaudit{Operational feasibility also depends on when the new link can
+carry traffic and whether the outgoing link remains usable through
+programming. The visibility calculation in our replay provides a modeled
+deadline. A deployment would need enough margin for errors in contact
+prediction, link acquisition, and variations in update latency. A conservative
+handover policy could compare a lower estimate of usable overlap with an
+upper estimate of control and installation time. This would support
+measuring the fraction of feasible handovers under a workload in addition
+to the outage durations for individual swaps.}
 
-Each run already exposes several handover events, which we classify by
-ground-station coverage to separate routing behavior from physical connectivity.
-Mega-constellations experience continuous contact churn. Emulating multi-hour
-windows with dozens of handovers per ground station would reveal whether
-incremental baselines stay consistent and whether error accumulation in address
-caches or route-key bookkeeping appears over time. Denser constellations would
-also close the coverage gaps that a sparse grid exposes at a fixed ground-station
-latitude, isolating control-plane behavior from satellite visibility.
-Our single autonomous system uses two fixed ground stations and LeastDelay
-routing. Extending to multi-AS topologies with BGP peering, or to ground-relay
-architectures that offload long-haul traffic to terrestrial
-fiber~\cite{handley:ground-relays:2019}, would test OrbitGraph where path
-selection crosses administrative boundaries and edge weights are not delay alone.
-OrbitGraph proactive handover is complementary to distributed protocols that
-exploit ephemeris. A head-to-head study against OPSPF~\cite{pam:opspf:2019} or
-segment routing on the same topologies would clarify when centralized install
-wins over orbit-predictive link-state flooding, and whether hybrid designs, an
-OSPF data plane with SDN-triggered make-before-break, capture most of the
-benefit with less operational coupling.
-Future scenarios could include capacity-aware weighting beyond delay,
-time-varying demand hotspots, partial link degradation such as elevated loss
-without total failure, and targeted ISL failures rather than whole-satellite
-blackouts.
-Section~\ref{sec:analysis-damage} shows OrbitGraph lagging OSPF after
-30\% satellite loss because updates are reactive and bulk. Promising directions
-include precomputed backup next-hops for known failure domains, staged install
-that restores connectivity to ground before refining intra-orbit paths, and soft
-damage detection that triggers recomputation before total link loss.
+\revaudit{The transient loops motivate evaluating update consistency
+separately from contact timing. At a fixed snapshot, shortest-path
+forwarding with positive link weights proceeds toward smaller remaining
+distance to the destination. A packet crossing nodes that use different
+snapshots can lose that property even while both contacts remain up.
+An evaluation of staged or versioned updates would measure whether the
+stronger forwarding guarantee justifies additional state, messages, and
+time within the contact window.}
 
-Container emulation allocates one Linux network stack per node. Our workstation
-campaign tops out near 102 nodes before memory and CPU become limiting factors,
-consistent with observations in the StarryNet literature~\cite{lai2023starrynet}.
-Reaching Starlink-class scale (thousands of satellites) requires a tiered
-strategy: partition the constellation into orbital planes or regions and run
-OrbitGraph per partition with border-route summarization at domain
-gateways~\cite{gregory:satellite-routing:2022}; shard containers across hosts
-using StarryNet's distributed deployment mode; or combine packet-level emulation
-on a representative subgraph with flow-level simulators such as
-Hypatia~\cite{kassing2020exploring} or StarPerf~\cite{lai2020starperf} for
-full-constellation stress tests, using the same $G_t$ abstraction in both tiers.
-Our grids use Walker-style $O{\times}S$ layouts with Starlink-inspired altitude
-and inclination but not live two-line element feeds.
-
-Closing the install-time gap, broadening workloads and failure models, and
-climbing the scaling ladder through hierarchy and hybrid simulation are the
-main levers to move from proof-of-concept to operator-relevant deployment.
-The core idea, treating the LEO network as a sequence of graphs, computing
-shortest paths centrally, and timing delta installs against known topology
-events, remains unchanged; future work fills in the engineering surround
-that our current emulation study deliberately simplified.
+\revemulation{We plan to use OpenSN for a production-scale emulation with
+thousands of satellites, multiple ground stations, and concurrent contact
+changes. Running across multiple hosts would let us measure compute time,
+control-message delivery, and kernel installation separately under load.
+An asynchronous controller and onboard routing agents would allow direct
+measurement of deadline misses and update consistency. Concurrent events
+can compete for the same control bandwidth and cause changes whose
+forwarding deltas overlap. Testing those events would show whether
+partitioning by orbital region limits update traffic while preserving
+paths that cross region boundaries. We would also test precomputed backup
+paths and staged installation for unplanned bulk failures
+(Section~\ref{sec:analysis-damage}).}
