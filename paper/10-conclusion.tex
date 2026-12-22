@@ -1,56 +1,20 @@
-% Conclusion section for OrbitGraph paper.
-
 \section{Conclusion}
 \label{sec:conclusion}
 
-Low Earth orbit mega-constellations are, at their core, dynamic graphs:
-vertices are satellites and ground assets, and edges appear and vanish as
-orbital geometry evolves. Routing here is not a one-time shortest-path problem
-but a continuous sequence of graph snapshots $G_t$ that must reach the
-forwarding plane faster than contacts change.
-Distributed link-state protocols such as OSPF were designed for topologies that
-change sporadically. They discover mutations reactively and reconverge after the
-fact, which our measurements show can black-hole traffic for many seconds at
-each ground--satellite handover.
+\revaudit{OrbitGraph uses predicted contact changes to schedule the kernel
+forwarding updates derived from successive orbital graphs. Across
+coverage-preserving handovers, the continuous probe detected no sustained
+outage in 44 of 50 OrbitGraph repetitions, whereas it detected one in every
+conventional OSPF repetition. The matched ablation links shorter outages
+to installing before teardown and fewer route writes to applying only
+the forwarding delta.}
 
-Software-defined networking offers a different contract.
-By decoupling the control plane from the data plane, OrbitGraph
-centralizes graph construction from ephemeris-driven delay
-matrices and multi-source Dijkstra while leaving forwarding to the
-existing Linux kernel on each node.
-The data plane executes simple, fast operations such as longest-prefix match
-and local delivery, while the control plane owns global visibility, policy, and
-when updates land relative to link lifetime.
-That separation is efficient in two senses. Algorithmically, recomputation stays
-in the millisecond range even at 102 nodes. Operationally, only changed
-next-hops are programmed, ${\sim}10^2$–$10^3$ routes at handover versus
-${\sim}10^4$ at initialization. \revaudit{The controller recomputes shortest
-paths for each routing snapshot and installs only the changed entries.}
-
-The decisive advantage, however, is not raw compute speed but control
-over update ordering.
-OrbitGraph's proactive handover installs the post-contact FIB while both old and
-new ground--satellite links coexist, make-before-break at the topology level.
-\revaudit{The conventional OSPF baseline maintains an area-wide topology
-database and reacts to changes as link-state advertisements arrive.}
-\revaudit{The corrected sweep detected no sustained outage in 44 of 50
-OrbitGraph repetitions with coverage-preserving handovers. The six remaining
-worst outages were at most 0.42\,s, while OSPF's worst outages ranged from
-5.83 to 33.56\,s. Both modes had outages in all coverage-gap repetitions.
-Installation finished before modeled contact expiry in two separate OrbitGraph
-trials. Transient forwarding loops observed in packet traces underscore the
-importance of sufficient contact overlap and installation timing.}
-
-\revhandover{Under unplanned bulk failures, centralized container-based updates
-can lag OSPF. The handover results support scheduling forwarding updates
-against known contact deadlines, with the install path and available overlap
-determining the margin.}
-
-From a graph-centric computing view, when the network is a graph that changes
-on a known timetable, the effective model makes that graph a first-class control
-object: recompute on snapshots, push structured deltas, and align commits with
-graph edits, rather than forcing each node to infer global state from local
-messages.
-OrbitGraph is a concrete instantiation of that idea for LEO routing, validated
-end-to-end in a real TCP/IP emulation environment with measurable gains in
-data-plane availability where it matters most.
+\revaudit{The benefit depends on having a replacement path and enough
+time to program it. Independent expiry trials confirmed that installation
+fit the tested overlaps, although transient forwarding loops still occurred.
+Coverage gaps caused outages in both modes, and centralized installation
+lagged OSPF after bulk failures in the evaluated 102-node grid. The
+production question is whether control delivery and programming can meet
+contact deadlines under concurrent changes and traffic. The measured
+installation costs and offline scaling results identify what a larger
+experiment must validate.}
