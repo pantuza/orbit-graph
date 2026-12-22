@@ -224,6 +224,7 @@ def render_constellation(
 ) -> list[str]:
     try:
         import matplotlib.pyplot as plt
+        plt.rcParams["pdf.fonttype"] = 42
     except ImportError as exc:
         raise SystemExit(
             "matplotlib is required. Install with: pip install matplotlib"
