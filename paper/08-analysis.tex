@@ -285,12 +285,23 @@ operations than the ${\sim}10{,}504$ routes required at initialization.
 synthetic wrapped grids with two ground stations. We time construction of
 the all-pairs forwarding table after building the graph and count changes
 for one selected ground-link swap per size. At 1,026 nodes, 1,081 of
-1,051,650 logical entries changed, spanning 57 recipient nodes. The live
+1,051,650 logical entries changed (0.10\%), spanning 57 recipient nodes.
+This fraction describes that particular swap. The live
 146-node trials, by comparison, wrote routes across all 146 nodes. These
 counts show why installation depends on which paths a swap affects and
 how logical destinations expand into kernel prefixes. The wrapped-grid
 benchmark measures computation and logical deltas; the live trials measure
 kernel installation.}
+
+\revscaling{An offline comparison at the same size illustrates the role of
+the graph transition. At 102 nodes, the selected wrapped-grid swap changes
+120 logical next hops across 20 nodes. Using the archived pre-swap and
+post-swap orbital snapshots for the same node count changes 218 next hops
+across 87 nodes. Both cases have 10,302 logical forwarding entries.
+The larger recipient set matters even when the forwarding delta is small:
+the controller may need to issue commands to many distinct kernels. The two
+swaps are illustrative, and their counts need not hold for other contact
+changes over the orbit.}
 
 \begin{table}[!tb]
   \centering
@@ -428,7 +439,11 @@ similar RTT in steady state cannot explain differences in availability
 during the swap. The propagation-delay weights also leave queueing,
 cross traffic, and capacity changes outside the path-selection comparison.}
 
-\begin{table}[!tb]
+\addvspace{\intextsep}
+\noindent\begin{minipage}{\columnwidth}
+  \makeatletter
+  \def\@captype{table}
+  \makeatother
   \centering
   \caption{Measured routing trade-offs for OrbitGraph and OSPF.}
   \label{tab:tradeoffs}
@@ -440,12 +455,13 @@ cross traffic, and capacity changes outside the path-selection comparison.}
     Coverage-preserving handover & \revaudit{5.83--33.56\,s} & \revaudit{0--0.418\,s} & \revaudit{Worst per run} \\
     Coverage-gap event & \revaudit{155.08\,s} & \revaudit{105.55\,s} & \revaudit{Median worst outage} \\
     \revaudit{Steady-phase replies} & \revaudit{228/240} & \revaudit{228/240} & Fig.~\ref{fig:loss-by-phase} \\
-    Steady-state RTT         & Similar & Similar & Same LeastDelay paths \\
-    Dijkstra compute         & n/a & \revaudit{0.76--10.53\,ms} & Scales mildly \\
+    Steady-state RTT & 242.0\,ms & 241.6\,ms & 102 nodes \\
+    Dijkstra compute & n/a & \revaudit{0.76--10.53\,ms} & 27--102 nodes \\
     Route push at handover   & n/a & ${\sim}10^2$--$10^3$ routes & vs.\ ${\sim}10^4$ init \\
     Satellite damage outage  & Lower & Higher & No proactive window \\
     Route-dump / observe     & ${\sim}200$\,ms & n/a & Not reconvergence \\
     \hline
   \end{tabular}
-\end{table}
+\end{minipage}
+\par\addvspace{\intextsep}
 
