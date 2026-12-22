@@ -92,10 +92,10 @@ misses within two wall-clock seconds of entry into each topology event.}
 For OrbitGraph we record graph computation time, kernel route install time,
 nodes touched, and route counts (installed, deleted, failed) per snapshot
 reason (init, damage recovery, topology change, proactive handover).
-For OSPF we record BIRD route-dump collection time as an observation cost; it
-is not equated with OrbitGraph install time.
-Headline control-plane comparisons at handover contrast OSPF collection against
-OrbitGraph compute plus incremental install at the proactive-handover snapshot.
+\revaudit{The BIRD route-dump measurement is the cost of collecting the
+OSPF routing state. We use the continuous probe to compare data-plane
+interruptions across modes and the OrbitGraph timestamps to decompose
+its controller cost.}
 
 \subsection{\revhandover{Contact-expiry follow-up}}
 \label{sec:expiry-method}
