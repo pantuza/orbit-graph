@@ -10,14 +10,14 @@ changes~\cite{seong:topological-design:1995,kassing2020exploring,handley:ground-
 Figure~\ref{fig:constellation-10x10} shows a representative $10{\times}10$ Walker
 constellation from our scaling study, with satellites, a ground station, and the
 inter-satellite links that form the edges of this graph.
-Distributed link-state protocols such as OSPF~\cite{sidhu:ospf:1993} must
-discover each mutation through hello timeouts and link-state flooding before forwarding
-stabilizes, which creates multi-second black holes at ground--satellite (GSL)
-handovers in our baseline (Section~\ref{sec:experiments}).
+\revaudit{The conventional OSPF baseline updates its area-wide link-state
+database as it learns about changes. The resulting transition can interrupt
+forwarding during a ground--satellite link (GSL) handover
+(Section~\ref{sec:analysis-handover}).}
 
-\begin{figure}[!h]
+\begin{figure}[!tb]
   \centering
-  \includegraphics[width=\linewidth]{figures/constellation_10x10.png}
+  \includegraphics[width=\linewidth]{figures/constellation_10x10.pdf}
   \caption{Representative $10{\times}10$ Walker constellation at 550\,km and
     53$^\circ$ inclination (100 satellites, +Grid ISLs; ground station shown:
     Belo Horizonte).
@@ -34,8 +34,7 @@ shortest paths on the current graph, and programs the kernel forwarding
 information base (FIB) on each node.
 Because topology changes are known in advance from ephemeris-driven delay
 matrices~\cite{lai2023starrynet}, the controller can push route \emph{deltas}
-before links are torn down, a capability unavailable to reactive distributed
-routing~\cite{gregory:satellite-routing:2022,pam:opspf:2019}.
+before links are torn down, given sufficient usable contact overlap.
 
 OrbitGraph splits the network into a \emph{control plane} (central controller)
 and a \emph{data plane} (Linux kernel forwarding in StarryNet containers).
@@ -98,8 +97,12 @@ The next-hop forwarding entry is
 \end{equation}
 where $\mathrm{nh}_t(s,d)$ is the second node on the reconstructed path
 from $s$ to $d$ (the first hop after~$s$).
-We compute $\mathrm{FIB}_t$ for all $s \in V$, an all-pairs next-hop table
-with $O(|V| \cdot (|E_t| + |V| \log |V|))$ work per snapshot.
+\revaudit{For a sparse simple graph, the binary-heap searches take
+$O(N(N+|E_t|)\log N)$ time over all sources. The implementation walks
+predecessor chains to extract next hops, adding up to $O(N^2 L_t)$ work,
+where $L_t$ is the maximum hop count of the selected paths. The logical
+table stores up to $N(N-1)$ entries. Scanning the input delay matrix to
+construct the graph also takes $O(N^2)$ time.}
 \revaudit{At the first topology event in the corrected sweep, computation
 took 0.76--10.53\,ms across grids of 27--102 nodes. Kernel route installation
 took 3.23--14.00\,s (Section~\ref{sec:analysis-control}).}
@@ -108,11 +111,14 @@ Edge weights follow the LeastDelay policy configured in StarryNet: routing
 minimizes propagation delay on the instantaneous graph, consistent with
 latency-sensitive mega-constellation designs analyzed
 elsewhere~\cite{handley:ground-relays:2019,lai2020starperf}.
-\revaudit{Propagation-only weights do not account for queueing, residual
-bandwidth, or link utilization. Under load, these factors can favor a path
-with higher propagation delay. The measured paths and outage durations apply
-to the evaluated weights and traffic. Proactive update ordering applies to
-the forwarding entries computed under a chosen weight policy.}
+\revaudit{A minimum-propagation path can traverse a heavily utilized link
+whose queueing delay or low residual bandwidth makes it slower or less able
+to carry the offered traffic than a path with longer propagation delay.
+The measured path choices, forwarding deltas, and outage durations therefore
+depend on the evaluated weights and traffic. The same installation order
+can be applied to forwarding entries derived from other weight policies.
+Under load-sensitive weights, route churn and the resulting installation
+budget would need to be measured again.}
 
 \subsection{Incremental FIB installation}
 \label{sec:incremental}
@@ -184,10 +190,9 @@ models delivery over satellite paths.}
 \subsection{Proactive GSL handover}
 \label{sec:proactive}
 
-Distributed OSPF reconverges only after the \emph{complete} link mutation:
-new GSL added \emph{and} old GSL removed.
-During the gap between deletion and convergence, traffic can be black-holed
-despite prior knowledge of the handover time from orbital mechanics.
+\revaudit{In the conventional OSPF baseline, route updates follow observed
+link changes. If the old contact expires before replacement paths are in
+use, traffic can be interrupted during reconvergence.}
 
 OrbitGraph's proactive handover exploits SDN's global schedule.
 When the emulator processes a topology-change block, the loop creates new GSL
@@ -200,9 +205,6 @@ the finalize step is a verification pass with zero additional routes).
 Traffic can therefore switch to the post-handover path \emph{before} the old
 GSL is torn down, make-before-break at the topology level, not only at the
 route-entry level (Section~\ref{sec:mbb}).
-This mirrors operator practice where a centralized controller preprograms
-forwarding for predicted contact windows rather than waiting for on-board
-protocol timers~\cite{lai2023starrynet,gregory:satellite-routing:2022}.
 \revhandover{In the scaling study, the emulation loop waits for installation
 to return before removing the outgoing GSL. The outgoing interface therefore
 remains active during the wait, and the logical orbital tick stays fixed.
@@ -215,9 +217,9 @@ Three properties of LEO routing make graph-centric SDN a natural match.
 Unlike terrestrial ad hoc networks~\cite{karp:gpsr:2000,perkins:aodv:1999},
 LEO adjacency evolves on orbital timescales with ephemeris that is accurate
 minutes to hours ahead~\cite{kassing2020exploring,lai2023starrynet}.
-A centralized controller with access to $D_t$ and handover schedules holds
-strictly more information than any single router's local link-state database at the
-moment of mutation.
+\revaudit{OrbitGraph uses a contact schedule to plan future forwarding
+changes. The conventional OSPF baseline uses an area-wide link-state
+database for the observed topology~\cite{moy:ospf:1998}.}
 
 Shortest-path routing on $G_t$ is the same abstraction used in constellation
 design tools~\cite{lai2020starperf,handley:ground-relays:2019} and simulation
@@ -231,14 +233,4 @@ Incremental deltas (Section~\ref{sec:incremental}) limit control-plane load;
 \revhandover{proactive handover (Section~\ref{sec:proactive}) can shorten
 interruptions when the available overlap accommodates forwarding updates.
 Orbit-aware OSPF also uses predicted topology changes~\cite{pam:opspf:2019}.}
-OrbitGraph does not replace OSPF in deployed constellations; it demonstrates
-that graph-centric, centrally orchestrated updates are a viable and measurable
-alternative when sub-second data-plane continuity at GSL handover is required.
-
-In summary, OrbitGraph maps the time-varying LEO network to a sequence of
-snapshots $G_t$, computes $\mathrm{FIB}_t$ by multi-source Dijkstra,
-programs only $(\Delta_s^{+}, \Delta_s^{-})$ per node with make-before-break
-semantics, and at handover installs the post-mutation FIB before the old GSL
-\revhandover{disappears, allowing traffic to move to the replacement path
-while both contacts remain available.}
 
