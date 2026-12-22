@@ -1,6 +1,6 @@
 \documentclass[lettersize,journal]{IEEEtran}
+\usepackage[T1]{fontenc}
 \usepackage{amsmath,amsfonts}
-\usepackage{algorithmic}
 \usepackage{array}
 \usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
 \usepackage{textcomp}
@@ -12,7 +12,7 @@
 \usepackage{xcolor}
 % Internal review colors. Set this switch to false for the submission PDF.
 \newif\ifreviewcolors
-\reviewcolorstrue
+\ifdefined\OrbitGraphReviewColors\reviewcolorstrue\fi
 \definecolor{handoverrevision}{RGB}{0,76,153}
 \DeclareRobustCommand{\revhandover}[1]{\ifreviewcolors\textcolor{handoverrevision}{#1}\else#1\fi}
 \definecolor{authorshiprevision}{RGB}{108,45,128}
@@ -28,28 +28,18 @@
 \hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
-\usepackage{balance}
 \begin{document}
 \title{OrbitGraph: Graph-Centric Software Defined Routing for LEO Satellite Constellations}
 
-\author{\IEEEauthorblockN{
-    Gustavo Pantuza\IEEEauthorrefmark{1},
-    Luiz F. M. Vieira\IEEEauthorrefmark{1},
-    Marcos A. M. Vieira\IEEEauthorrefmark{1}\revauthorship{,}
-    \revauthorship{Luiz Otávio Campolina\IEEEauthorrefmark{1}}
-}\\
-\IEEEauthorblockA{
-    \IEEEauthorrefmark{1}Department of Computer Science, Universidade Federal de Minas Gerais - Brazil
+\author{Gustavo Pantuza, Luiz F. M. Vieira, Marcos A. M. Vieira,
+    and \revauthorship{Luiz Otávio Campolina}%
+\thanks{Corresponding author: Gustavo Pantuza.}%
+\thanks{The authors are with the Department of Computer Science, Universidade
+Federal de Minas Gerais, Belo Horizonte, Brazil (e-mail: pantuza@dcc.ufmg.br).}%
 }
-
-
-\thanks{Manuscript created on June, 2026; This work was developed by the LeCom laboratory from the Department of Computer Science of Federal University of Minas Gerais (UFMG).}
-}
-
-\markboth{IEEE Transactions on Computers,~Special Issue on Graph-Centric Computing}%
-{Pantuza \MakeLowercase{\textit{et al.}}: OrbitGraph: Graph-Centric Software-Defined Routing for LEO Constellations}
 
 \maketitle
+\bstctlcite{orbitgraph:bibliography-style}
 
 
 \input{01-abstract}
@@ -62,6 +52,11 @@
 \input{08-analysis}
 \input{09-future-work}
 \input{10-conclusion}
+
+\section*{Acknowledgment}
+\revaudit{The authors used OpenAI ChatGPT (Codex) to assist with experiment
+code and the preparation of plots, and to revise portions of the manuscript
+text.}
 
 % ================ BIBLIOGRAPHY ===================
 \bibliographystyle{IEEEtran}
