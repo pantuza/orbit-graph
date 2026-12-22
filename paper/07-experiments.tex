@@ -31,9 +31,11 @@ probes fall inside the emulation window for every size.
 \subsection{Compared routing modes}
 
 We run two modes on each grid and seed.
-In the OSPF baseline, the BIRD routing daemon runs OSPF in every container;
-the emulation waits for OSPF convergence after initialization and reconverges
-after each topology mutation.
+\revaudit{The baseline runs BIRD OSPF in area~0 with broadcast interfaces,
+a 1\,s Hello interval, and interface cost 256. It uses observed link changes
+to reconverge. OrbitGraph uses propagation-delay weights and the predicted
+contact schedule. The matched ablation holds these graph weights fixed
+across its centralized variants.}
 In OrbitGraph (SDN), a centralized controller recomputes delay-weighted
 shortest paths (Dijkstra) on each routing event, pushes only changed kernel
 routes with make-before-break ordering (replace before delete), and performs
@@ -74,8 +76,13 @@ The primary data-plane outcome is outage duration around each routing event.
 A continuous ICMP probe (10\,Hz) runs inside the source ground-station
 container for the entire emulation; timestamps are aligned to control-plane
 snapshot wall times.
-Outage onset requires a sustained loss burst ($\geq$3 consecutive unreplied
-ICMP sequences); recovery requires $\geq$3 consecutive replies.
+\revaudit{The parser matches replies by ICMP sequence, including late or
+out-of-order replies recorded before capture ends. It infers send times for
+replies by subtracting round-trip time and uses logged timestamps for
+unanswered sequences. It searches for the start of three consecutive
+misses from 1\,s before through 1.5\,s after the snapshot timestamp.
+Duration runs to the first of three successive replies, or to the last
+observation if recovery is absent.}
 \revhandover{At the nominal 10\,Hz sampling rate, this rule can miss brief
 interruptions and excludes isolated losses by design. A reported zero
 therefore denotes no detected sustained interruption.}
