@@ -35,45 +35,33 @@ This raises the central question of this paper: since handover times are known
 in advance from orbital prediction, can routing exploit that knowledge to keep
 the data plane continuously connected across topology changes?
 
-In this paper we present OrbitGraph, a graph-centric, software-defined routing
-scheme for LEO constellations.
-OrbitGraph models each orbital snapshot as a delay-weighted graph $G_t$, computes
-all-pairs shortest paths centrally with Dijkstra's algorithm, and programs the
-kernel forwarding information base (FIB) of each node by pushing only the routes
-that changed since the previous snapshot.
-At a handover, the controller installs the post-handover FIB \emph{before} the
-old GSL is torn down, turning orbital predictability into make-before-break
-forwarding at the topology level.
-We implement OrbitGraph~\cite{online:orbitgraph:2025} on the StarryNet emulator~\cite{lai2023starrynet}, which
-runs real TCP/IP stacks and an OSPF control plane in containers, and evaluate it
-against that distributed baseline on Walker constellations from 27 to 102 nodes
-using a continuous outage probe aligned to routing events.
-Our contributions are fourfold: a graph-centric software-defined networking
-(SDN) control model that unifies initialization, delay refresh, link failure,
-and GSL handover as shortest-path computations over a sequence of snapshots
-$G_t$; an incremental, make-before-break FIB install that programs only changed
-next-hops, reducing handover updates by roughly twentyfold on the 102-node grid relative
-to a full-table push; a proactive handover mechanism that commits the new
-forwarding state while both contacts briefly coexist; and an empirical study
-\revaudit{showing shorter detected outages at coverage-preserving GSL handovers
-with OrbitGraph}, alongside millisecond-range shortest-path
-recomputation, together with a characterization of the boundaries of the
-approach: a satellite coverage gap that severs the path for both protocols, and
-unplanned bulk failure where centralized install does not yet outperform
-distributed reconvergence.
+\revaudit{OrbitGraph addresses how to update distributed forwarding state
+derived from a changing graph before a predictable transition invalidates
+the current paths. Its systems contribution is a software-defined networking
+(SDN) controller that separates the graph used to compute replacement paths
+from the physical graph that carries packets during contact overlap.
+It computes shortest paths on the post-swap snapshot $G_t$ and programs
+only changed kernel forwarding information base (FIB) entries while the
+outgoing contact is still usable. We implement this procedure in
+StarryNet~\cite{online:orbitgraph:2025,lai2023starrynet}. The experimental
+contribution is a kernel-level evaluation that separates the effects of
+timing and installation scope. Seed-matched trials compare against
+conventional OSPF on 27--102 nodes, an ablation holds centralized path
+computation fixed, and independently timed expiry trials test completion
+against a contact deadline. Coverage gaps, transient loops, and unplanned
+bulk failures identify where a timely update is insufficient.}
 
-OrbitGraph differs from prior LEO routing along a single axis: \emph{what}
-forwarding state to install and \emph{when} relative to link lifetime.
-Snapshot and offline schemes precompute per-state tables and load them on
-board~\cite{seong:topological-design:1995}; distributed schemes optimize hop
-count or exploit orbital prediction~\cite{gregory:satellite-routing:2022,
-pam:opspf:2019}; and satellite SDN research has largely targeted controller
-\emph{placement} rather than route computation~\cite{papa:sdn-cpp:2018,
-guo:spda:2022}.
-To our knowledge, none of these install real kernel forwarding state on emulated
-satellite nodes and measure end-to-end availability through handover under
-proactive update ordering; Section~\ref{sec:related} compares these lines in
-detail.
+\revaudit{Predictive routing already uses orbital information to plan paths.
+Snapshot schemes precompute routing state for recurring configurations
+\cite{seong:topological-design:1995}, while OPSPF combines orbital prediction
+with on-demand updates for irregular changes~\cite{pam:opspf:2019}.
+OrbitGraph focuses on the execution of a scheduled update: how much kernel
+state changes, how long installation takes, and what packets experience
+before the old contact expires. Recomputing each snapshot lets the controller
+use the same graph model for scheduled changes and observed failures.
+Section~\ref{sec:related} positions this design alongside predictive routing,
+emulation, and satellite controller placement
+\cite{gregory:satellite-routing:2022,papa:sdn-cpp:2018,guo:spda:2022}.}
 
 The remainder of this paper reviews software-defined and graph-centric
 networking principles, situates OrbitGraph among prior LEO routing work,
