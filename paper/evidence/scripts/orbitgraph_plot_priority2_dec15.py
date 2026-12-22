@@ -5,16 +5,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+plt.rcParams["pdf.fonttype"] = 42
+
 with Path("scale_results_paper/priority2_ablation_orbstack.csv").open() as stream:
     rows = list(csv.DictReader(stream))
 
 variants = ["proactive-delta", "reactive-delta", "proactive-full"]
 colors = ["#22649a", "#ae5017", "#54806e"]
 labels = ["Proactive incremental", "Reactive incremental", "Proactive full"]
-fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.65), layout="constrained")
+fig, axes = plt.subplots(2, 1, figsize=(5.5, 4.2), layout="constrained")
 for ax, window, metric, title in [
     (axes[0], "around_expiry", "longest_sustained_miss_span_ms",
-     "(a) Sustained miss span near expiry"),
+     "(a) Miss span near expiry"),
     (axes[1], "installation", "install_ms", "(b) Route installation time"),
 ]:
     for column, nodes in enumerate(["27", "102"]):
@@ -30,10 +32,12 @@ for ax, window, metric, title in [
                        marker=["o", "s", "^"][i], s=30, clip_on=False,
                        label=labels[i] if column == 0 and ax is axes[0] else None)
     ax.set(xticks=[0, 1], xticklabels=["27 nodes", "102 nodes"],
-           title=title, ylabel="Time (s)", xlim=(-.42, 1.42))
+           ylabel="Time (s)", xlim=(-.42, 1.42))
+    ax.set_title(title, fontsize=15)
     ax.grid(axis="y", alpha=.3)
 axes[0].set_yscale("symlog", linthresh=.05)
 axes[0].set_yticks([0, .05, .1, 1, 10], labels=["0", "0.05", "0.1", "1", "10"])
 axes[0].set_ylim(0, 19)
-fig.legend(loc="outside lower center", ncol=3, frameon=False, fontsize=9)
+fig.legend(loc="outside lower center", ncol=3, frameon=False, fontsize=12,
+           handlelength=1.0, handletextpad=0.35, columnspacing=0.75)
 fig.savefig("paper/figures/priority2_ablation.pdf")
