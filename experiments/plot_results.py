@@ -61,6 +61,7 @@ SDN_HANDOVER_INSTALL = "proactive_handover"
 def _import_matplotlib():
     try:
         import matplotlib.pyplot as plt
+        plt.rcParams["pdf.fonttype"] = 42
     except ImportError as exc:
         print(
             "matplotlib is required for plotting. Install with:\n"
@@ -159,13 +160,13 @@ def _sorted_nodes(rows: List[dict]) -> List[int]:
     return sorted(n for n in nodes if n is not None)
 
 
-def _save_figure(fig, out_dir: str, stem: str, dpi: int) -> List[str]:
+def _save_figure(fig, out_dir: str, stem: str, dpi: int, *, bbox="tight") -> List[str]:
     os.makedirs(out_dir, exist_ok=True)
     written = []
     pdf = os.path.join(out_dir, f"{stem}.pdf")
     png = os.path.join(out_dir, f"{stem}.png")
-    fig.savefig(pdf, bbox_inches="tight")
-    fig.savefig(png, dpi=dpi, bbox_inches="tight")
+    fig.savefig(pdf, bbox_inches=bbox)
+    fig.savefig(png, dpi=dpi, bbox_inches=bbox)
     written.extend([pdf, png])
     return written
 
@@ -623,13 +624,18 @@ def plot_handover_classified(
     ho_nodes = sorted({n for (n, _m, et) in agg if et == "handover"})
     gap_nodes = sorted({n for (n, _m, et) in agg if et == "coverage_gap"})
 
-    def _render_class(nodes, event_type, title, stem, fig_w, legend_loc):
+    def _render_class(
+        nodes, event_type, title, stem, fig_w, legend_loc, *,
+        title_fontsize=None, legend_fontsize=None,
+    ):
         """One standalone single-column figure for a single event class."""
         fig, ax = plt.subplots(figsize=(fig_w, 4.2))
         if not _plot_class_panel(ax, agg, nodes, event_type, title=title):
             plt.close(fig)
             print(f"  skip {stem}: no plottable values")
             return []
+        if title_fontsize is not None:
+            ax.title.set_fontsize(title_fontsize)
         ax.set_ylabel("Worst outage per run (s)")
         handles = [
             plt.Line2D([0], [0], marker="o", linestyle="none",
@@ -637,7 +643,7 @@ def plot_handover_classified(
             plt.Line2D([0], [0], marker="o", linestyle="none",
                        color=MODE_COLORS["sdn"], label="OrbitGraph (SDN)"),
         ]
-        ax.legend(handles=handles, loc=legend_loc)
+        ax.legend(handles=handles, loc=legend_loc, fontsize=legend_fontsize)
         fig.tight_layout()
         return _save_figure(fig, out_dir, stem, dpi)
 
@@ -645,7 +651,7 @@ def plot_handover_classified(
     written.extend(_render_class(
         ho_nodes, "handover", "Coverage-preserving handovers",
         "handover_coverage_preserving", 4.2 + 1.1 * len(ho_nodes),
-        "upper left",
+        "upper left", title_fontsize=20, legend_fontsize=16,
     ))
     if gap_nodes:
         # Data clusters at the top of a 0-baseline axis, so the legend sits in
@@ -746,36 +752,31 @@ def plot_outage_damage_recovery(
     # Independent y-axes: recovery outages are much smaller than damage outages,
     # and a shared scale would flatten the recovery panel into a single line at
     # zero, hiding the OSPF-vs-SDN difference there.
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), sharey=False)
-    left_ok = _plot_damage_panel(
+    fig, axes = plt.subplots(2, 1, figsize=(5.5, 4.2), sharex=True, layout="constrained")
+    damage_ok = _plot_damage_panel(
         axes[0], raw_rows, DAMAGE_TIME, nodes,
         title=f"Link damage (t={DAMAGE_TIME})",
     )
-    right_ok = _plot_damage_panel(
+    recovery_ok = _plot_damage_panel(
         axes[1], raw_rows, RECOVERY_TIME, nodes,
         title=f"Link recovery (t={RECOVERY_TIME})",
     )
 
-    if not left_ok and not right_ok:
+    if not damage_ok and not recovery_ok:
         plt.close(fig)
         print("  skip outage_damage_recovery: no plottable values")
         return None
 
-    axes[0].set_ylabel("Data-plane outage (s)")
-    axes[1].set_ylabel("Data-plane outage (s)")
+    axes[0].set_xlabel("")
+    fig.supylabel("Data-plane outage (s)")
     handles = [
         plt.Line2D([0], [0], marker="o", linestyle="none",
                    color=MODE_COLORS["ospf"], label="OSPF"),
         plt.Line2D([0], [0], marker="o", linestyle="none",
-                   color=MODE_COLORS["sdn"], label="SDN"),
+                   color=MODE_COLORS["sdn"], label="OrbitGraph"),
     ]
-    axes[1].legend(handles=handles, loc="best")
-    fig.suptitle(
-        "Link failure: SDN reinstall vs OSPF convergence",
-        y=1.02,
-    )
-    fig.tight_layout()
-    return _save_figure(fig, out_dir, "outage_damage_recovery", dpi)
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=12)
+    return _save_figure(fig, out_dir, "outage_damage_recovery", dpi, bbox=None)
 
 
 def _phase_values(
@@ -834,7 +835,7 @@ def _plot_phase_violin(
 
     ncols_eff = ncols or len(phases)
     nrows = (len(phases) + ncols_eff - 1) // ncols_eff
-    figsize = ((3.0 * ncols_eff, 4.0) if nrows == 1
+    figsize = ((3.0 * ncols_eff, 4.3) if nrows == 1
                else (3.4 * ncols_eff, 3.2 * nrows))
     fig, axes = plt.subplots(
         nrows, ncols_eff, figsize=figsize, sharey=True, squeeze=False,
@@ -897,6 +898,14 @@ def _plot_phase_violin(
     if has_unreachable:
         handles.append(plt.Line2D([0], [0], marker="x", linestyle="none",
                                   color="0.3", label="Unreachable (count)"))
+    if nrows == 1:
+        # Identical panel bounds keep the paper's loss and RTT figures aligned.
+        fig.subplots_adjust(left=0.085, right=0.985, top=0.81, bottom=0.26, wspace=0.16)
+        fig.suptitle(title, y=0.97)
+        fig.supxlabel("Constellation size (nodes)", y=0.115)
+        fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False)
+        return _save_figure(fig, out_dir, stem, dpi, bbox=None)
+
     flat[len(phases) - 1].legend(handles=handles, loc="best")
     fig.suptitle(title, y=1.02)
     fig.supxlabel("Constellation size (nodes)")
@@ -1025,7 +1034,6 @@ def plot_loss_by_phase(
             title="Ping loss by phase",
             stem="loss_by_phase",
             ylim=(-5, 105),
-            ncols=2,
             show_unreachable=True,
         )
     return _plot_by_phase(
