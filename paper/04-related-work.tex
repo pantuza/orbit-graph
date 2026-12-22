@@ -12,7 +12,8 @@ DisCoRoute computes minimum-hop forwarding in distributed Walker grids
 \revablation{Orbit Prediction Shortest Path First (OPSPF) computes tables
 from predicted motion and invokes on-demand routing for irregular changes
 \cite{pam:opspf:2019}. OrbitGraph centrally installs changed kernel forwarding
-entries before scheduled ground-link expiry.}
+entries before scheduled ground-link expiry and measures programming time
+and packet interruption separately.}
 \revaudit{MPAEE selects multiple paths using energy and delay
 \cite{xu:mpaee:2025}, while a sparrow-search scheme adapts routing weights
 to residual energy~\cite{xu:sparrow:2025}. Our propagation-delay objective
@@ -38,7 +39,9 @@ its container-based kernel forwarding lets us measure OSPF reconvergence
 and centralized route installation on the same links~\cite{lai2023starrynet}.}
 \revemulation{OpenSN provides Linux containers and configurable virtual links
 \cite{lu2025opensn}. xeoverse uses Mininet and precomputed topology and routing
-updates for real-time replay~\cite{kassem2024xeoverse}. CosmoSim estimates
+updates to maintain real-time emulation~\cite{kassem2024xeoverse}. OrbitGraph
+evaluates the timing and scope of kernel route writes during a ground-link
+swap. CosmoSim estimates
 aggregate capacity with graph-flow models~\cite{bhosale2025cosmosim}.
 We use OpenSN to replay independently timed contact expiry with a second
 virtual-link implementation.}
