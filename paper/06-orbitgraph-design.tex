@@ -130,10 +130,11 @@ snapshot.
 At $N{=}102$ nodes this implies thousands of kernel routes per event and
 touches every container even when a single GSL handover shifts only a handful of
 next-hops.
-OrbitGraph instead maintains an \emph{installed baseline}
-$\mathrm{FIB}^{\mathrm{inst}}$, the route keys actually present in each
-node's kernel table, and computes a per-node delta between the newly computed
-$\mathrm{FIB}_t$ and the baseline.
+\revaudit{OrbitGraph caches the intended route keys from the previous
+installation batch and computes per-node deltas against that cache. The
+installer updates it after the batch returns without reading back every
+kernel route. A partially applied batch can leave the cache and kernel
+state inconsistent.}
 
 For node $s$, let $R_s^{\mathrm{new}}$ and $R_s^{\mathrm{old}}$ be the sets of
 installed route keys (destination prefix, gateway, egress device).
@@ -146,10 +147,9 @@ The update is
 \end{align}
 Only nodes with $\Delta_s^{+} \cup \Delta_s^{-} \neq \emptyset$ receive a
 dataplane push; unchanged entries are skipped.
-At the first GSL handover on the $10{\times}10$ grid, this reduces the install
-from ${\sim}10{,}504$ routes at initialization to ${\sim}524$ routes at
-handover, roughly $20\times$ fewer programming operations while preserving
-an identical logical FIB.
+\revaudit{On the $10{\times}10$ grid, the first handover wrote approximately
+524 routes, versus 10,504 at initialization. Section~\ref{sec:ablation}
+separately compares incremental and full installation at the same swap.}
 
 On delay-only ticks (matrices refresh every 10\,s as satellites move
 but adjacency is unchanged), OrbitGraph recomputes $\mathrm{FIB}_t$ and compares
@@ -167,7 +167,10 @@ every stale route in $\Delta_s^{-}$.
 \revhandover{For a destination whose next hop changes, route replacement
 updates the local kernel entry before deletion. Parallel installation allows
 adjacent nodes to use different forwarding snapshots during the transition,
-which can produce transient loops (Section~\ref{sec:expiry-results}).}
+which can produce transient loops (Section~\ref{sec:expiry-results}).
+Per-packet consistent updates instead keep each packet on one configuration
+throughout its path~\cite{reitblatt:network-update:2012}. OrbitGraph's local
+replacement order provides no such network-wide guarantee.}
 If the old and new routes share a prefix but differ in gateway, the replace
 updates the entry in place; the subsequent delete targets the obsolete
 $(\text{prefix}, \text{gw}, \text{dev})$ triple and becomes a harmless no-op
@@ -195,13 +198,12 @@ link changes. If the old contact expires before replacement paths are in
 use, traffic can be interrupted during reconvergence.}
 
 OrbitGraph's proactive handover exploits SDN's global schedule.
-When the emulator processes a topology-change block, the loop creates new GSL
-networks, invokes proactive handover at time~$t$ (the controller builds
-$G_t$ from the post-add delay matrix $D_t$ and installs $\mathrm{FIB}_t$ while
-legacy links still exist), removes obsolete GSLs, and finalizes the topology
-change (recomputes $\mathrm{FIB}_t$ on the post-delete graph and installs only
-if it differs from the proactive snapshot; in our experiments it does not, so
-the finalize step is a verification pass with zero additional routes).
+\revaudit{The emulator adds the incoming GSL to the pre-swap graph, creating
+a physical overlap. During overlap, OrbitGraph computes $\mathrm{FIB}_t$
+from the post-swap matrix $D_t$. The target graph excludes the outgoing
+contact even while its interface is active. After teardown, the controller
+compares the resulting logical forwarding table with the proactive one.
+The evaluated swaps required no additional route writes in this step.}
 Traffic can therefore switch to the post-handover path \emph{before} the old
 GSL is torn down, make-before-break at the topology level, not only at the
 route-entry level (Section~\ref{sec:mbb}).
